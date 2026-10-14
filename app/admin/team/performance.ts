@@ -16,10 +16,10 @@ export const LEAD_STATUSES: LeadStatusBucket[] = [
 
 export const PROPOSAL_STATUSES: ProposalStatus[] = [
   "Draft",
-  "Sent",
-  "In Negotiation",
-  "Accepted",
-  "Rejected",
+  "Proposal Sent",
+  "Negotiation",
+  "Won",
+  "Lost",
 ];
 
 export function resolveUserId(value: User | string | undefined): string | null {
@@ -97,11 +97,19 @@ export function computeAllUserStats(
 
     stats.totalProposals = userProposals.length;
     stats.acceptedProposals = userProposals.filter(
-      (proposal) => proposal.status === "Accepted"
+      (proposal) => proposal.status === "Won" || (proposal.status as string) === "Accepted"
     ).length;
     stats.proposalValue = userProposals
-      .filter((proposal) => proposal.status === "Accepted")
-      .reduce((sum, proposal) => sum + (proposal.value || 0), 0);
+      .filter(
+        (proposal) =>
+          (proposal.status === "Won" || (proposal.status as string) === "Accepted") &&
+          (proposal.currentRevision?.currency ?? proposal.currency ?? "INR") === "INR"
+      )
+      .reduce(
+        (sum, proposal) =>
+          sum + Number(proposal.currentRevision?.value ?? proposal.value ?? 0),
+        0
+      );
     stats.acceptanceRate =
       stats.totalProposals > 0
         ? parseFloat(
@@ -122,16 +130,17 @@ export function formatRoleLabel(role: User["role"]): string {
 }
 
 export function formatRoleBadgeColor(role: User["role"]): string {
-  if (role === "admin") return "bg-indigo-100 text-indigo-700";
-  if (role === "manager") return "bg-violet-100 text-violet-700";
-  return "bg-slate-100 text-slate-700";
+  if (role === "admin") return "bg-indigo-50 text-indigo-700 border-indigo-200";
+  if (role === "manager") return "bg-purple-50 text-purple-700 border-purple-200";
+  return "bg-slate-50 text-slate-700 border-slate-200";
 }
 
 export function formatLeadStatusBadgeColor(status: LeadStatusBucket): string {
-  if (status === "Won") return "bg-emerald-100 text-emerald-700";
-  if (status === "Lost") return "bg-rose-100 text-rose-600";
-  if (status === "Negotiation") return "bg-orange-100 text-orange-700";
-  if (status === "Proposal Sent") return "bg-amber-100 text-amber-700";
-  return "bg-indigo-100 text-indigo-700";
+  if (status === "Won") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+  if (status === "Lost") return "bg-rose-50 text-rose-700 border-rose-200";
+  if (status === "Negotiation") return "bg-amber-50 text-amber-700 border-amber-200";
+  if (status === "Proposal Sent") return "bg-blue-50 text-blue-700 border-blue-200";
+  if (status === "Requirement Gathering") return "bg-purple-50 text-purple-700 border-purple-200";
+  if (status === "Discovery Call Scheduled") return "bg-blue-50 text-blue-700 border-blue-200";
+  return "bg-slate-50 text-slate-700 border-slate-200";
 }
-

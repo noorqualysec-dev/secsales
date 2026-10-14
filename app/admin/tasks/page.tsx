@@ -1,6 +1,6 @@
 "use client";
 
-import { TasksWorkspace } from "@/app/components/tasks/TasksWorkspace";
+import { ActivitiesWorkspace } from "@/app/components/activities/ActivitiesWorkspace";
 import { useAdminUsers } from "@/app/hooks/useAdmin";
 import { useAdminAuth } from "@/app/hooks/useAdminAuth";
 
@@ -9,7 +9,7 @@ export default function AdminTasksPage() {
   const { data: usersData } = useAdminUsers();
 
   return (
-    <TasksWorkspace
+    <ActivitiesWorkspace
       currentUser={user}
       users={usersData?.data ?? []}
       adminView

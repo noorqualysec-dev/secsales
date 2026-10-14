@@ -78,34 +78,34 @@ function TimelineModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]">
-        <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[2px] animate-fade-in">
+    <div role="dialog" aria-modal="true" aria-labelledby="lead-timeline-title" className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
-            <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Global Lifecycle Audit</h2>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Timeline for {lead.firstName} {lead.lastName}</p>
+          <h2 id="lead-timeline-title" className="text-sm font-semibold text-slate-900">Lead activity</h2>
+          <p className="mt-1 text-xs text-slate-500">{lead.firstName} {lead.lastName}</p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-50 rounded-xl text-slate-400 transition">
+        <button type="button" aria-label="Close activity timeline" onClick={onClose} className="rounded-md p-2 text-slate-500 transition hover:bg-slate-100">
             <X size={20} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-          <div className="space-y-8 relative before:absolute before:inset-0 before:left-[19px] before:w-0.5 before:bg-slate-100 before:h-full">
+        <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
+          <div className="relative space-y-5 before:absolute before:inset-0 before:left-[15px] before:w-px before:bg-slate-200 before:h-full">
             {[...(lead.timeline || [])].reverse().map((ev, i) => (
-              <div key={i} className="relative pl-12 group">
-                <div className="absolute left-0 w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center border-4 border-white shadow-sm z-10 transition-transform group-hover:scale-110">
+              <div key={i} className="group relative pl-10">
+                <div className="absolute left-0 top-1 h-8 w-8 rounded-full border border-slate-200 bg-white text-slate-600 flex items-center justify-center z-10">
                    {getEventIcon(ev.event)}
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <p className="text-sm font-extrabold text-slate-900 uppercase tracking-tight">{ev.event}</p>
-                    <p className="text-[10px] font-bold text-slate-400">{new Date(ev.timestamp).toLocaleString("en-IN")}</p>
+                    <p className="text-xs font-semibold text-slate-900">{ev.event}</p>
+                    <p className="text-[10px] text-slate-500">{new Date(ev.timestamp).toLocaleString("en-IN")}</p>
                   </div>
                   {ev.remark && (
-                    <p className="text-xs font-medium text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100 italic">{`"${ev.remark}"`}</p>
+                    <p className="rounded-md border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-600">{`"${ev.remark}"`}</p>
                   )}
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pt-1">
-                      BY {typeof ev.performedBy === 'object' ? ev.performedBy.name : 'System/Anonymous'}
+                  <p className="pt-1 text-[10px] text-slate-500">
+                      By {typeof ev.performedBy === 'object' ? ev.performedBy.name : 'System'}
                   </p>
                 </div>
               </div>
@@ -214,24 +214,30 @@ export default function AdminLeadsPage() {
     });
   };
 
+  const statusBadgeConfig: Record<string, { bg: string; text: string; border: string; dot: string }> = {
+    "Lead Captured": { bg: "bg-slate-50", text: "text-slate-700", border: "border-slate-200", dot: "bg-slate-400" },
+    "Discovery Call Scheduled": { bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200", dot: "bg-blue-500" },
+    "Requirement Gathering": { bg: "bg-indigo-50", text: "text-indigo-700", border: "border-indigo-200", dot: "bg-indigo-500" },
+    "Proposal Sent": { bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200", dot: "bg-amber-500" },
+    "Negotiation": { bg: "bg-purple-50", text: "text-purple-700", border: "border-purple-200", dot: "bg-purple-500" },
+    "Won": { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-500" },
+    "Lost": { bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-200", dot: "bg-rose-500" },
+  };
+
   const getStatusBadge = (lead: Lead) => {
     const outcome = getLeadOutcome(lead);
     const status = outcome === "won" ? "Won" : outcome === "lost" ? "Lost" : getLeadStage(lead);
-    const colors: Record<string, string> = {
-      "Lead Captured": "bg-slate-50 text-slate-600 border-slate-100",
-      "Discovery Call Scheduled": "bg-blue-50 text-blue-600 border-blue-100",
-      "Requirement Gathering": "bg-indigo-50 text-indigo-600 border-indigo-100",
-      "Proposal Sent": "bg-amber-50 text-amber-600 border-amber-100",
-      "Negotiation": "bg-orange-50 text-orange-600 border-orange-100",
-      "Won": "bg-emerald-50 text-emerald-600 border-emerald-100 shadow-emerald-50",
-      "Lost": "bg-rose-50 text-rose-600 border-rose-100 shadow-rose-50",
+    const config = statusBadgeConfig[status] || {
+      bg: "bg-slate-50",
+      text: "text-slate-700",
+      border: "border-slate-200",
+      dot: "bg-slate-400",
     };
-    const cls = colors[status] || "bg-slate-50 text-slate-600 border-slate-100 shadow-slate-50";
     
     return (
-      <span className={`inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-full border shadow-sm ${cls}`}>
-        <div className={`w-1.5 h-1.5 rounded-full ${cls.split(' ')[1].replace('text-', 'bg-')}`} />
-        LEAD: {status}
+      <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full border ${config.bg} ${config.text} ${config.border}`}>
+        <span className={`w-1.5 h-1.5 rounded-full ${config.dot}`} />
+        {status}
       </span>
     );
   };
@@ -259,28 +265,28 @@ export default function AdminLeadsPage() {
   }
 
   return (
-    <div className="space-y-8 animate-fade-in-up">
+    <div className="mx-auto max-w-[1440px] space-y-5 pb-8 animate-fade-in-up">
       {/* Reassignment Modal */}
       {assigningLead && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-6 animate-fade-in">
-          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl animate-fade-in-up border border-slate-200 p-8">
-            <div className="flex items-center gap-4 mb-8">
-              <div className="w-16 h-16 bg-indigo-50 border border-indigo-100 rounded-2xl flex items-center justify-center">
-                <ArrowRightLeft className="text-indigo-600 w-8 h-8" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[2px] animate-fade-in">
+          <div role="dialog" aria-modal="true" aria-labelledby="lead-reassign-title" className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl animate-fade-in-up">
+            <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-indigo-50 text-indigo-600">
+                <ArrowRightLeft className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-xl font-extrabold text-slate-900 tracking-tight">Reassign Global Lead</h3>
-                <p className="text-slate-500 text-sm font-medium mt-1">Select a platform representative for <span className="text-indigo-600 font-bold">{assigningLead.firstName} {assigningLead.lastName}</span></p>
+                <h3 id="lead-reassign-title" className="text-sm font-semibold text-slate-900">Reassign lead</h3>
+                <p className="mt-1 text-xs text-slate-500">Choose an owner for {assigningLead.firstName} {assigningLead.lastName}.</p>
               </div>
             </div>
-            <div className="space-y-6">
-               <div className="space-y-2">
-                <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest pl-1">Target Representative</label>
+            <div className="space-y-4 p-5">
+               <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700">Target representative</label>
                 <div className="relative group">
                   <select
                     value={targetUser}
                     onChange={(e) => setTargetUser(e.target.value)}
-                    className="w-full appearance-none bg-slate-50 hover:bg-white border border-slate-200 rounded-2xl px-6 py-4 text-sm font-bold text-slate-800 transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 cursor-pointer shadow-sm pr-12 group-hover:scale-[1.01]"
+                    className="h-10 w-full appearance-none rounded-md border border-slate-300 bg-white px-3 pr-10 text-xs text-slate-700 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                   >
                     <option value="">— DISPATCH TO... —</option>
                     {users.filter(u => u.role !== 'admin').map((u: User) => (
@@ -289,17 +295,17 @@ export default function AdminLeadsPage() {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown size={18} className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none group-hover:text-indigo-600 transition" />
+                  <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition" />
                 </div>
               </div>
-              <div className="flex gap-4 pt-4">
-                <button onClick={() => setAssigningLead(null)} className="flex-1 px-6 py-4 rounded-2xl border border-slate-200 text-slate-500 font-extrabold text-xs uppercase tracking-[0.2em] transition-all duration-300 hover:bg-slate-50 active:scale-95 shadow-sm">
+              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                <button onClick={() => setAssigningLead(null)} className="rounded-md border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
                   Cancel
                 </button>
                 <button
                   onClick={handleAssign}
                   disabled={!targetUser || assignLead.isPending}
-                  className="flex-1 px-6 py-4 rounded-2xl bg-indigo-600 text-white font-extrabold text-xs uppercase tracking-[0.2em] transition-all duration-300 hover:bg-indigo-500 shadow-xl shadow-indigo-500/20 active:scale-95 disabled:opacity-50"
+                  className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {assignLead.isPending ? "Assigning..." : "Confirm Handoff"}
                 </button>
@@ -311,29 +317,35 @@ export default function AdminLeadsPage() {
 
       {timelineLead && <TimelineModal lead={timelineLead} onClose={() => setTimelineLead(null)} />}
 
-      {/* Leads Table Management */}
-      <div className="flex items-center justify-between px-2">
-        <h2 className="text-sm font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-          <Database size={16} /> Global Lead Monitoring <span className="bg-slate-100 px-2 py-0.5 rounded-full text-[10px] text-slate-800 border border-slate-200 shadow-sm">{filteredLeads.length} Total</span>
-        </h2>
-      </div>
+      {/* Header Banner */}
+      <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+            <Database size={13} /> Pipeline registry
+          </p>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">All Leads</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            System-wide overview of all prospective clients and account ownership.
+          </p>
+        </div>
+      </header>
 
-      <div className="bg-white border border-slate-200 rounded-3xl px-6 py-5 shadow-sm">
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-3">
+      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6">
           <div className="xl:col-span-2">
-            <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-[0.2em] ml-1">Name Search</label>
-            <div className="relative mt-1">
+            <label className="mb-1.5 block text-xs font-medium text-slate-600">Search leads</label>
+            <div className="relative">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={nameFilter}
-                  onChange={(e) => updateQueryParams({ name: e.target.value || null }, { resetPage: true })}
-                  placeholder="Search by lead, company, country, assignee..."
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 pl-9 pr-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-400"
-                />
-              </div>
+              <input
+                value={nameFilter}
+                onChange={(e) => updateQueryParams({ name: e.target.value || null }, { resetPage: true })}
+                placeholder="Search by lead, company, country, assignee..."
+                className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              />
             </div>
+          </div>
           <div>
-            <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-[0.2em] ml-1">Date</label>
+            <label className="mb-1.5 block text-xs font-medium text-slate-600">Date</label>
             <input
               type="date"
               value={dateFilter}
@@ -341,11 +353,11 @@ export default function AdminLeadsPage() {
                 const value = e.target.value;
                 updateQueryParams({ date: value || null, month: value ? null : monthFilter || null }, { resetPage: true });
               }}
-              className="mt-1 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-400"
+              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             />
           </div>
           <div>
-            <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-[0.2em] ml-1">Month</label>
+            <label className="mb-1.5 block text-xs font-medium text-slate-600">Month</label>
             <input
               type="month"
               value={monthFilter}
@@ -353,15 +365,15 @@ export default function AdminLeadsPage() {
                 const value = e.target.value;
                 updateQueryParams({ month: value || null, date: value ? null : dateFilter || null }, { resetPage: true });
               }}
-              className="mt-1 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-400"
+              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             />
           </div>
           <div>
-            <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-[0.2em] ml-1">Status</label>
+            <label className="mb-1.5 block text-xs font-medium text-slate-600">Status</label>
             <select
               value={statusFilter}
               onChange={(e) => updateQueryParams({ status: e.target.value || null }, { resetPage: true })}
-              className="mt-1 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-400"
+              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             >
               <option value="">All Statuses</option>
               {PIPELINE_LEAD_STATUSES.map((status) => (
@@ -372,11 +384,11 @@ export default function AdminLeadsPage() {
             </select>
           </div>
           <div>
-            <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-[0.2em] ml-1">Sort</label>
+            <label className="mb-1.5 block text-xs font-medium text-slate-600">Sort by</label>
             <select
               value={sortOption}
               onChange={(e) => updateQueryParams({ sort: e.target.value === "created_desc" ? null : e.target.value }, { resetPage: true })}
-              className="mt-1 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-400"
+              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             >
               <option value="created_desc">Newest First</option>
               <option value="created_asc">Oldest First</option>
@@ -385,14 +397,14 @@ export default function AdminLeadsPage() {
             </select>
           </div>
         </div>
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="text-xs font-bold text-slate-500">
-            Showing <span className="text-slate-800">{filteredLeads.length}</span> of <span className="text-slate-800">{leads.length}</span> leads
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <p className="text-xs text-slate-500">
+            Showing <span className="font-semibold text-slate-800">{filteredLeads.length}</span> of <span className="font-semibold text-slate-800">{leads.length}</span> leads
           </p>
           {hasActiveFilters && (
             <button
               onClick={() => updateQueryParams({ name: null, status: null, date: null, month: null, sort: null, page: null })}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-extrabold uppercase tracking-wider text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition"
+              className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700"
             >
               Clear Filters
             </button>
@@ -400,13 +412,13 @@ export default function AdminLeadsPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-3xl shadow-lg overflow-hidden transition-all duration-300 hover:shadow-xl group/container">
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
         {filteredLeads.length === 0 ? (
-          <div className="py-24 text-center">
-            <p className="text-sm font-extrabold text-slate-400 uppercase tracking-widest">
+          <div className="py-14 text-center">
+            <p className="text-sm font-semibold text-slate-800">
               {leads.length === 0 ? "No Leads Available" : "No Leads Match Current Filters"}
             </p>
-            <p className="text-sm text-slate-400 mt-2">
+            <p className="mt-1 text-xs text-slate-500">
               {leads.length === 0 ? "Lead data will appear here once records are created." : "Try adjusting name/date/month/status filters."}
             </p>
           </div>
@@ -415,74 +427,74 @@ export default function AdminLeadsPage() {
             <div className="overflow-x-auto custom-scrollbar">
               <table className="w-full text-left border-collapse min-w-[1260px]">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 text-[10px] font-extrabold uppercase tracking-[0.2em]">
-                    <th className="px-8 py-5">Identity (Source Rep)</th>
-                    <th className="px-8 py-5">Affiliation</th>
-                    <th className="px-8 py-5">Pipeline State</th>
-                    <th className="px-8 py-5">Current Target</th>
-                    <th className="px-8 py-5">Date</th>
-                    <th className="px-8 py-5 text-right">Audit & Controls</th>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-[11px] font-semibold uppercase tracking-wider">
+                    <th className="px-4 py-3">Lead / source rep</th>
+                    <th className="px-4 py-3">Company</th>
+                    <th className="px-4 py-3">Pipeline stage</th>
+                    <th className="px-4 py-3">Owner</th>
+                    <th className="px-4 py-3">Date added</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-slate-100">
                   {paginatedLeads.map((lead: Lead) => (
-                    <tr key={lead._id} className="hover:bg-slate-50/80 transition-all duration-300 group">
-                      <td className="px-8 py-5">
-                        <div className="flex items-center gap-4">
-                           <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 border border-indigo-100 shadow-sm group-hover:scale-105 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-300">
+                    <tr key={lead._id} className="hover:bg-slate-50/80 transition-colors group">
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-3">
+                           <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50/80 text-xs font-semibold text-indigo-700 shrink-0">
                             {lead.firstName[0]}
                           </div>
-                          <div>
-                            <p className="text-sm font-bold text-slate-800 tracking-tight group-hover:text-indigo-600 transition-colors uppercase">{lead.firstName} {lead.lastName}</p>
-                            <p className="text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-tighter">ORIGIN: {typeof lead.createdBy === "object" ? lead.createdBy.name : "System Acquisition"}</p>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-slate-900 truncate">{lead.firstName} {lead.lastName}</p>
+                            <p className="mt-0.5 text-[11px] text-slate-500 truncate">Source rep: {typeof lead.createdBy === "object" ? lead.createdBy.name : "System"}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-8 py-5">
+                      <td className="px-4 py-3.5">
                          <div className="space-y-0.5">
-                            <p className="text-xs font-bold text-slate-700 uppercase">{lead.company ?? "Privately Held"}</p>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{lead.industry || "General Inquiry"}</p>
-                            <p className="text-[10px] font-semibold text-slate-400">
+                            <p className="text-xs font-medium text-slate-800">{lead.company ?? "Company not set"}</p>
+                            <p className="text-xs text-slate-500">{lead.industry || "Industry not set"}</p>
+                            <p className="text-[11px] text-slate-500">
                               {[lead.country, lead.region].filter(Boolean).join(" | ") || "Country / region not set"}
                             </p>
                          </div>
                       </td>
-                      <td className="px-8 py-5">
+                      <td className="px-4 py-3.5">
                         {getStatusBadge(lead)}
                       </td>
-                      <td className="px-8 py-5">
-                        <div className="flex items-center gap-2 group-hover:translate-x-1 transition-transform duration-300">
-                          <span className="text-xs font-bold text-slate-600 uppercase tracking-tighter">
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-slate-700">
                             {typeof lead.assignedTo === "object" && lead.assignedTo ? lead.assignedTo.name : "Unassigned Pool"}
                           </span>
                         </div>
                       </td>
-                      <td className="px-8 py-5">
-                        <span className="text-xs font-bold text-slate-600 uppercase tracking-tighter">
+                      <td className="px-4 py-3.5">
+                        <span className="text-xs text-slate-600">
                           {formatCreatedDate(lead.createdAt)}
                         </span>
                       </td>
-                      <td className="px-8 py-5 text-right">
-                        <div className="flex items-center gap-3 justify-end">
+                      <td className="px-4 py-3.5 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`/admin/leads/${lead._id}`}
-                            className="p-3 bg-white border border-slate-200 rounded-2xl text-slate-400 hover:border-indigo-400 hover:text-indigo-600 hover:shadow-md transition-all duration-300"
+                            className="rounded-md border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
                             title="View Full Lead Journey"
                           >
-                            <Eye size={16} />
+                            <Eye size={15} />
                           </Link>
                           <button
                             onClick={() => setTimelineLead(lead)}
-                            className="p-3 bg-white border border-slate-200 rounded-2xl text-slate-400 hover:border-indigo-400 hover:text-indigo-600 hover:shadow-md transition-all duration-300"
+                            className="rounded-md border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
                             title="Quick Lifecycle Audit"
                           >
-                            <History size={16} />
+                            <History size={15} />
                           </button>
                           <button
                             onClick={() => setAssigningLead(lead)}
-                            className="inline-flex items-center gap-2.5 font-extrabold text-[10px] uppercase tracking-[0.2em] bg-white border border-slate-200 px-5 py-3 rounded-2xl text-slate-500 hover:border-indigo-400 hover:text-indigo-600 hover:bg-slate-50 transition-all duration-300 active:scale-95 shadow-sm group-hover:shadow-md"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
                           >
-                            <ArrowRightLeft size={14} className="group-hover:rotate-180 transition-transform duration-500" /> Dispatch
+                            <ArrowRightLeft size={13} className="group-hover:rotate-180 transition-transform duration-500" /> Dispatch
                           </button>
                         </div>
                       </td>
@@ -492,15 +504,15 @@ export default function AdminLeadsPage() {
               </table>
             </div>
             {filteredLeads.length > LEADS_PAGE_SIZE && (
-              <div className="border-t border-slate-100 px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-3">
-                <p className="text-xs font-bold text-slate-500">
+              <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-5 py-3 md:flex-row">
+                <p className="text-xs text-slate-500">
                   Page <span className="text-slate-900">{safePage}</span> of <span className="text-slate-900">{totalPages}</span>
                 </p>
                 <div className="flex items-center gap-2 flex-wrap justify-center">
                   <button
                     onClick={() => updateQueryParams({ page: safePage <= 2 ? null : String(safePage - 1) })}
                     disabled={safePage === 1}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-extrabold text-slate-600 disabled:opacity-40 hover:border-indigo-300 hover:text-indigo-600 transition"
+                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 disabled:opacity-40"
                   >
                     Prev
                   </button>
@@ -508,7 +520,7 @@ export default function AdminLeadsPage() {
                     <button
                       key={pageNum}
                       onClick={() => updateQueryParams({ page: pageNum === 1 ? null : String(pageNum) })}
-                      className={`w-8 h-8 rounded-xl text-xs font-extrabold border transition ${
+                      className={`h-8 min-w-8 rounded-md border px-2 text-xs font-medium transition ${
                         pageNum === safePage
                           ? "bg-indigo-600 text-white border-indigo-600"
                           : "bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-600"
@@ -520,7 +532,7 @@ export default function AdminLeadsPage() {
                   <button
                     onClick={() => updateQueryParams({ page: String(Math.min(totalPages, safePage + 1)) })}
                     disabled={safePage === totalPages}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-extrabold text-slate-600 disabled:opacity-40 hover:border-indigo-300 hover:text-indigo-600 transition"
+                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 disabled:opacity-40"
                   >
                     Next
                   </button>

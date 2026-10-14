@@ -28,4 +28,4 @@ export const canManageUsers = (
 
 export const shouldForceAdminWorkspace = (
   role: AppRole | string | null | undefined
-) => isAdminRole(role);
+) => isElevatedRole(role);

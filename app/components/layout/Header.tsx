@@ -18,6 +18,7 @@ export function Header({ user, pageTitle, onMenuClick, onLogout }: HeaderProps) 
   const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [currentTime, setCurrentTime] = useState<number | null>(null);
   const shouldShowNotifications = canUseSalesWorkspace(user?.role);
   const { data, isLoading } = useNotifications({
     enabled: shouldShowNotifications,
@@ -58,8 +59,22 @@ export function Header({ user, pageTitle, onMenuClick, onLogout }: HeaderProps) 
     };
   }, [isOpen]);
 
+  useEffect(() => {
+    let intervalId: number | undefined;
+    const timeoutId = window.setTimeout(() => {
+      setCurrentTime(Date.now());
+      intervalId = window.setInterval(() => setCurrentTime(Date.now()), 60_000);
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+    };
+  }, []);
+
   const formatRelativeTime = (createdAt: number) => {
-    const diffMs = createdAt - Date.now();
+    if (currentTime === null) return relativeTimeFormatter.format(0, "second");
+    const diffMs = createdAt - currentTime;
     const diffMinutes = Math.round(diffMs / 60000);
 
     if (Math.abs(diffMinutes) < 60) {
@@ -88,15 +103,16 @@ export function Header({ user, pageTitle, onMenuClick, onLogout }: HeaderProps) 
   };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 shrink-0">
+    <header className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-5 shrink-0">
       <div className="flex items-center gap-4">
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
+          aria-label="Open navigation"
+          className="lg:hidden p-2 rounded-md text-slate-500 hover:bg-slate-100 transition-colors"
         >
-          <Menu size={20} />
+          <Menu size={18} />
         </button>
-        <h1 className="text-lg font-semibold text-slate-800">{pageTitle}</h1>
+        <h1 className="text-sm font-semibold text-slate-900">{pageTitle}</h1>
       </div>
 
       <div className="flex items-center gap-3">
@@ -105,7 +121,8 @@ export function Header({ user, pageTitle, onMenuClick, onLogout }: HeaderProps) 
             <button
               onClick={() => setIsOpen((open) => !open)}
               title="Notifications"
-              className="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+              aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+              className="relative p-2 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
             >
               <Bell size={18} />
               {unreadCount > 0 && (
@@ -169,13 +186,13 @@ export function Header({ user, pageTitle, onMenuClick, onLogout }: HeaderProps) 
         )}
 
         {/* User info */}
-        <div className="hidden sm:flex flex-col items-end">
-          <span className="text-sm font-medium text-slate-700">{user?.name ?? "User"}</span>
-          <span className="text-xs text-slate-400 capitalize">{user?.role ?? ""}</span>
+        <div className="hidden sm:flex flex-col items-end leading-tight">
+          <span className="text-xs font-medium text-slate-700">{user?.name ?? "User"}</span>
+          <span className="text-[10px] text-slate-400 capitalize">{user?.role?.replace("_", " ") ?? ""}</span>
         </div>
 
         {/* Avatar */}
-        <div className="w-9 h-9 rounded-full bg-indigo-500 flex items-center justify-center text-white text-sm font-bold">
+        <div className="w-8 h-8 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700 text-xs font-semibold">
           {initials}
         </div>
 
@@ -183,7 +200,7 @@ export function Header({ user, pageTitle, onMenuClick, onLogout }: HeaderProps) 
         <button
           onClick={onLogout}
           title="Logout"
-          className="p-2 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+          className="p-2 rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
         >
           <LogOut size={18} />
         </button>

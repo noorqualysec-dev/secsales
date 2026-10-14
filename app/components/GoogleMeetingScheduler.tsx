@@ -27,7 +27,7 @@ const parseAttendees = (value: string) =>
 export const GoogleMeetingScheduler = ({
   onMeetingCreated,
 }: GoogleMeetingSchedulerProps) => {
-  const { connected } = useGoogleIntegration();
+  const { connected, connect, isConnecting } = useGoogleIntegration();
   const { data: leadsData } = useLeads();
   const scheduleMeeting = useScheduleMeeting();
   const [error, setError] = useState("");
@@ -213,10 +213,19 @@ export const GoogleMeetingScheduler = ({
         <div className="md:col-span-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             {!connected ? (
-              <p className="text-sm text-amber-600">
-                Google is not connected yet. The meeting will still be saved in
-                CRM and can sync later.
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm text-amber-600">
+                  Google is not connected yet. The meeting will still be saved in CRM and can sync later.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => connect(true)}
+                  disabled={isConnecting}
+                  className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-indigo-700 transition"
+                >
+                  {isConnecting ? "Connecting..." : "Connect Google"}
+                </button>
+              </div>
             ) : null}
             {error ? <p className="text-sm text-red-500">{error}</p> : null}
             {success ? <p className="text-sm text-green-600">{success}</p> : null}

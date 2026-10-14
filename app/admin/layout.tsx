@@ -29,8 +29,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     if (!loading && (!user || !canAccessAdminPortal(user.role))) {
-      if (pathname !== "/admin") {
-        router.push("/admin");
+      if (pathname !== "/admin" && user) {
+        router.replace("/dashboard");
       }
     }
   }, [user, loading, pathname, router]);
@@ -47,29 +47,37 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-950 gap-4">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 gap-3">
         <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] animate-pulse">Authenticating Admin...</p>
+        <p className="text-slate-500 text-xs animate-pulse">Checking your session…</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   if (user && !canAccessAdminPortal(user.role)) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-950 p-6 text-center">
-        <div className="w-16 h-16 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-center mb-6">
-          <ShieldAlert className="text-red-500 w-10 h-10" />
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center">
+        <div className="w-12 h-12 bg-rose-50 border border-rose-100 rounded-xl flex items-center justify-center mb-4">
+          <ShieldAlert className="text-rose-600 w-6 h-6" />
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight mb-2">Restricted Area</h2>
-        <p className="text-slate-400 text-sm max-w-sm mx-auto mb-8 font-medium">
-          You are currently signed in as a <span className="text-indigo-400 font-bold">{user.role}</span>. You do not have the required clearance to access the admin and manager workspace.
+        <h2 className="text-lg font-semibold text-slate-900 mb-2">Restricted area</h2>
+        <p className="text-slate-500 text-[13px] max-w-sm mx-auto mb-5">
+          Your <span className="font-medium text-slate-700">{user.role}</span> account cannot access this workspace.
         </p>
         <button
           onClick={() => {
             logout();
             router.push("/admin");
           }}
-          className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-8 rounded-xl transition duration-300 shadow-lg shadow-indigo-500/20 active:scale-95"
+          className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-md transition"
         >
           Logout & Try Again
         </button>
@@ -79,17 +87,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (user && isUserManagementRoute && !canManageUsers(user.role)) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-950 p-6 text-center">
-        <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center mb-6">
-          <ShieldAlert className="text-amber-400 w-10 h-10" />
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center">
+        <div className="w-12 h-12 bg-amber-50 border border-amber-100 rounded-xl flex items-center justify-center mb-4">
+          <ShieldAlert className="text-amber-600 w-6 h-6" />
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight mb-2">Admin Only Feature</h2>
-        <p className="text-slate-400 text-sm max-w-sm mx-auto mb-8 font-medium">
-          User management is reserved for administrators. Please use the dashboard tools available for manager access.
+        <h2 className="text-lg font-semibold text-slate-900 mb-2">Administrator access required</h2>
+        <p className="text-slate-500 text-[13px] max-w-sm mx-auto mb-5">
+          User management is available only to administrators.
         </p>
         <button
           onClick={() => router.replace("/admin/dashboard")}
-          className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-8 rounded-xl transition duration-300 shadow-lg shadow-indigo-500/20 active:scale-95"
+          className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-4 rounded-md transition"
         >
           Return To Dashboard
         </button>
@@ -102,10 +110,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     : adminPageTitles[pathname] ?? "Admin Panel";
 
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden font-inter antialiased">
+    <div className="flex h-dvh bg-slate-50 overflow-hidden antialiased">
       {isSidebarOpen && (
         <div
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-30 lg:hidden transition-all duration-300"
+          className="fixed inset-0 bg-slate-900/20 z-30 lg:hidden transition-all duration-200"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
@@ -114,12 +122,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         className={`fixed inset-y-0 left-0 z-40 transform transition-all duration-300 ease-in-out lg:relative lg:translate-x-0 ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}
       >
-        <AdminSidebar role={user?.role} onClose={() => setIsSidebarOpen(false)} />
+        <AdminSidebar
+          role={user?.role}
+          userName={user?.name}
+          userEmail={user?.email}
+          onClose={() => setIsSidebarOpen(false)}
+        />
       </aside>
 
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden relative">
         <AdminHeader
           pageTitle={pageTitle}
+          role={user?.role}
+          userName={user?.name}
           onMenuClick={() => setIsSidebarOpen(true)}
           onLogout={() => {
             logout();
@@ -127,8 +142,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           }}
         />
 
-        <main className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar relative">
-          <div className="max-w-7xl mx-auto animate-fade-in-up">
+        <main className={`flex-1 relative ${pathname === "/admin/kanban" ? "min-h-0 overflow-hidden p-0" : "overflow-y-auto p-4 sm:p-5 custom-scrollbar"}`}>
+          <div className={pathname === "/admin/kanban" ? "h-full min-h-0" : "mx-auto max-w-[1440px] animate-fade-in-up"}>
             {children}
           </div>
         </main>

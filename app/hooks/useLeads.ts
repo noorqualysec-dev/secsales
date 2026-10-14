@@ -1,20 +1,22 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/app/services/api";
-import type { Lead, ApiResponse, CompanySummary, CompanyDetails, LeadContact, User } from "@/app/types";
+import type { Lead, ApiResponse, CompanySummary, CompanyDetails, LeadContact, Proposal, User } from "@/app/types";
 
 export type LeadPayload = Omit<Partial<Lead>, "contacts"> & {
   contacts?: Array<Partial<LeadContact>>;
 };
 
+export interface BulkLeadImportResult {
+  success: boolean;
+  totalRows: number;
+  importedCount: number;
+  failedCount: number;
+}
+
 type LeadJourneyData = {
   lead: Lead;
   assignedUser: Pick<User, "_id" | "name" | "email" | "role"> | null;
-  proposals: Array<{
-    _id: string;
-    value: number;
-    status: string;
-    createdAt: number;
-  }>;
+  proposals: Proposal[];
 };
 
 const LEADS_KEY = ["leads"];
@@ -53,11 +55,14 @@ export function useUpdateLead() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: LeadPayload }) =>
       api.put(`/leads/${id}`, data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: LEADS_KEY });
+    onSuccess: (_data, variables) => {
+      const leadsRefresh = qc.invalidateQueries({ queryKey: LEADS_KEY });
       qc.invalidateQueries({ queryKey: COMPANIES_KEY });
       qc.invalidateQueries({ queryKey: PROPOSALS_KEY });
       qc.invalidateQueries({ queryKey: ADMIN_PROPOSALS_KEY });
+      qc.invalidateQueries({ queryKey: ["admin", "leads"] });
+      qc.invalidateQueries({ queryKey: ["admin", "lead", variables.id] });
+      return leadsRefresh;
     },
   });
 }
@@ -79,7 +84,7 @@ export function useBulkImportLeads() {
     mutationFn: (file: File) => {
       const formData = new FormData();
       formData.append("file", file, file.name);
-      return api.post("/lead-import/excel", formData);
+      return api.post<BulkLeadImportResult>("/lead-import/excel", formData);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: LEADS_KEY });

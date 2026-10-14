@@ -181,18 +181,51 @@ export interface CompanyDetails {
   members: CompanyMember[];
 }
 
-export type ProposalStatus = "Draft" | "Sent" | "In Negotiation" | "Accepted" | "Rejected";
+export type ProposalStatus = "Draft" | "Proposal Sent" | "Negotiation" | "Won" | "Lost";
 
 export interface Proposal {
   _id: string;
   lead: Lead | string;
+  leadId?: Lead | string;
   createdBy: User | string;
-  value: number;
-  testingScope: string[];
+  value?: number | string;
+  currency?: string;
+  testingScope?: string[];
   status: ProposalStatus;
   notes?: string;
+  currentRevision?: ProposalRevision | null;
+  revisions?: ProposalRevision[];
+  negotiationEvents?: ProposalNegotiationEvent[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ProposalRevision {
+  _id: string;
+  revisionNumber: number;
+  statusAtCreation: ProposalStatus;
+  preparedBy?: User | string;
+  value?: number | string;
+  currency?: string;
+  scope?: string[];
+  testingScope?: string[];
+  commercialTerms?: string;
+  notes?: string;
+  reason?: string;
+  preparedAt?: string;
+}
+
+export interface ProposalNegotiationEvent {
+  _id: string;
+  type: string;
+  fromStatus?: ProposalStatus;
+  toStatus: ProposalStatus;
+  customerMessage?: string;
+  note?: string;
+  revisionNumber?: number;
+  revisionId?: ProposalRevision | string;
+  actorId?: Pick<User, "_id" | "name" | "email"> | string;
+  occurredAt: string;
 }
 
 export type TaskStatus =
@@ -200,6 +233,8 @@ export type TaskStatus =
   | "In Progress"
   | "Completed"
   | "Waiting on someone"
+  | "On Hold"
+  | "Cancelled"
   | "Deferred";
 
 export type TaskPriority = "Low" | "Medium" | "High";
@@ -231,6 +266,36 @@ export interface Task {
   completionRemark?: string | null;
   createdAt: number;
   updatedAt: number;
+}
+
+export type MeetingStatus =
+  | "Scheduled"
+  | "Pending"
+  | "In Progress"
+  | "Completed"
+  | "On Hold"
+  | "Cancelled";
+
+export interface Meeting {
+  _id?: string;
+  id?: string;
+  subject?: string;
+  title?: string;
+  description?: string;
+  agenda?: string;
+  location?: string;
+  meetingMode?: "google_meet" | "zoom" | "phone" | "in_person" | "other";
+  startTime?: number | string;
+  endTime?: number | string;
+  from?: number | string;
+  to?: number | string;
+  status?: MeetingStatus;
+  leadId?: string;
+  leadName?: string;
+  company?: string;
+  meetLink?: string | null;
+  googleEventLink?: string;
+  attendees?: Array<{ email: string; name?: string; type?: "sales_rep" | "lead" | "external" }>;
 }
 
 // API response shape from backend

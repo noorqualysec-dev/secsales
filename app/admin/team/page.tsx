@@ -6,11 +6,14 @@ import {
   Activity,
   Download,
   Eye,
-  FilterX,
   Search,
   TrendingUp,
   Trophy,
   Users2,
+  X,
+  Calendar,
+  AlertCircle,
+  FileSpreadsheet,
 } from "lucide-react";
 import {
   useDownloadCombinedSalesRepReport,
@@ -56,6 +59,16 @@ function parseErrorMessage(error: unknown): string {
 
   if (error instanceof Error && error.message) return error.message;
   return "Unable to export report right now. Please try again.";
+}
+
+function formatCompactINR(amount: number): string {
+  if (amount >= 10000000) {
+    return `₹${(amount / 10000000).toFixed(2)} Cr`;
+  }
+  if (amount >= 100000) {
+    return `₹${(amount / 100000).toFixed(2)} L`;
+  }
+  return `₹${amount.toLocaleString("en-IN")}`;
 }
 
 export default function TeamPerformancePage() {
@@ -164,303 +177,334 @@ export default function TeamPerformancePage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 animate-fade-in-up">
-        {[1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className="h-20 bg-slate-100 rounded-2xl animate-pulse"
-          />
-        ))}
+      <div className="space-y-4 animate-pulse">
+        <div className="h-24 bg-slate-100 rounded-xl border border-slate-200 mb-5" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-24 bg-slate-100 rounded-lg border border-slate-200" />
+          ))}
+        </div>
+        <div className="h-64 bg-slate-100 rounded-lg border border-slate-200" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-gradient-to-br from-indigo-50 to-indigo-100/50 border border-indigo-200 rounded-3xl p-8 shadow-lg">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center">
-              <Users2 className="text-white w-8 h-8" />
-            </div>
-            <span className="text-3xl font-black text-indigo-600">
+    <div className="mx-auto max-w-[1440px] space-y-5 pb-8 animate-fade-in-up">
+      {/* Header Banner */}
+      <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+            <Users2 size={13} /> Performance oversight
+          </p>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Team Performance</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Comprehensive tracking of sales rep pipeline conversions, revenue, and audit reports.
+          </p>
+        </div>
+      </header>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="flex items-center gap-3.5 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+            <Users2 size={20} />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-2xl font-semibold tabular-nums text-slate-900 tracking-tight">
               {filteredUsers.length}
-            </span>
+            </p>
+            <p className="mt-0.5 text-xs font-medium text-slate-500">Visible team members</p>
           </div>
-          <p className="text-sm font-extrabold text-indigo-700 uppercase tracking-widest">
-            Visible Team Members
-          </p>
         </div>
 
-        <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 border border-blue-200 rounded-3xl p-8 shadow-lg">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center">
-              <TrendingUp className="text-white w-8 h-8" />
-            </div>
-            <span className="text-3xl font-black text-blue-600">
-              INR {(totalPipeline / 1000000).toFixed(1)}M
-            </span>
+        <div className="flex items-center gap-3.5 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+            <TrendingUp size={20} />
           </div>
-          <p className="text-sm font-extrabold text-blue-700 uppercase tracking-widest">
-            Pipeline Value
-          </p>
+          <div className="min-w-0">
+            <p className="truncate text-2xl font-semibold tabular-nums text-slate-900 tracking-tight">
+              {formatCompactINR(totalPipeline)}
+            </p>
+            <p className="mt-0.5 text-xs font-medium text-slate-500">Active pipeline volume</p>
+          </div>
         </div>
 
-        <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 border border-emerald-200 rounded-3xl p-8 shadow-lg">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-14 h-14 bg-emerald-600 rounded-2xl flex items-center justify-center">
-              <Trophy className="text-white w-8 h-8" />
-            </div>
-            <span className="text-3xl font-black text-emerald-600">
-              INR {(totalRevenue / 1000000).toFixed(1)}M
-            </span>
+        <div className="flex items-center gap-3.5 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <Trophy size={20} />
           </div>
-          <p className="text-sm font-extrabold text-emerald-700 uppercase tracking-widest">
-            Total Revenue
-          </p>
+          <div className="min-w-0">
+            <p className="truncate text-2xl font-semibold tabular-nums text-slate-900 tracking-tight">
+              {formatCompactINR(totalRevenue)}
+            </p>
+            <p className="mt-0.5 text-xs font-medium text-slate-500">Total won revenue</p>
+          </div>
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-3xl shadow-lg p-4 md:p-5">
-        <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search by name or email"
-              className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-2xl text-sm font-medium text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
-            />
+      {/* Filter and Export Toolbar */}
+      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm space-y-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="lg:col-span-1">
+            <label className="mb-1 block text-xs font-medium text-slate-600">Search team</label>
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search by name or email..."
+                className="h-9 w-full pl-9 pr-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
           </div>
 
-          <select
-            value={roleFilter}
-            onChange={(event) => setRoleFilter(event.target.value as RoleFilter)}
-            className="px-4 py-2.5 border border-slate-200 rounded-2xl text-sm font-bold text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
-          >
-            <option value="all">All Roles</option>
-            <option value="sales_rep">Sales Rep</option>
-            <option value="manager">Manager</option>
-            <option value="admin">Admin</option>
-          </select>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600">Filter role</label>
+            <select
+              value={roleFilter}
+              onChange={(event) => setRoleFilter(event.target.value as RoleFilter)}
+              className="h-9 w-full px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            >
+              <option value="all">All Roles</option>
+              <option value="sales_rep">Sales Representatives</option>
+              <option value="manager">Managers</option>
+              <option value="admin">Administrators</option>
+            </select>
+          </div>
 
-          <select
-            value={activeFilter}
-            onChange={(event) => setActiveFilter(event.target.value as ActiveFilter)}
-            className="px-4 py-2.5 border border-slate-200 rounded-2xl text-sm font-bold text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600">Account status</label>
+            <select
+              value={activeFilter}
+              onChange={(event) => setActiveFilter(event.target.value as ActiveFilter)}
+              className="h-9 w-full px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            >
+              <option value="all">All Statuses</option>
+              <option value="active">Active Only</option>
+              <option value="inactive">Inactive Only</option>
+            </select>
+          </div>
 
-          <select
-            value={stageFilter}
-            onChange={(event) => setStageFilter(event.target.value as StageFilter)}
-            className="px-4 py-2.5 border border-slate-200 rounded-2xl text-sm font-bold text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
-          >
-            <option value="all">All Stages</option>
-            {LEAD_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={reportPeriod}
-            onChange={(event) => setReportPeriod(event.target.value as ReportPeriod)}
-            className="px-4 py-2.5 border border-slate-200 rounded-2xl text-sm font-bold text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
-            title="Select export report period"
-          >
-            <option value="current_month">Current Month</option>
-            <option value="last_3_months">Last 3 Months</option>
-            <option value="custom">Custom Month Range</option>
-          </select>
-
-          {reportPeriod === "custom" && (
-            <>
-              <input
-                type="month"
-                value={reportFromMonth}
-                onChange={(event) => setReportFromMonth(event.target.value)}
-                className="px-3 py-2.5 border border-slate-200 rounded-2xl text-sm font-semibold text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                title="From month"
-              />
-              <input
-                type="month"
-                value={reportToMonth}
-                onChange={(event) => setReportToMonth(event.target.value)}
-                className="px-3 py-2.5 border border-slate-200 rounded-2xl text-sm font-semibold text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                title="To month"
-              />
-            </>
-          )}
-
-          <button
-            onClick={handleDownloadAllSalesReps}
-            disabled={downloadCombinedReport.isPending || isCustomRangeInvalid}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            {downloadCombinedReport.isPending ? "Exporting..." : "Export All Sales Reps"}
-          </button>
-
-          <button
-            onClick={() => {
-              setSearchQuery("");
-              setRoleFilter("all");
-              setActiveFilter("all");
-              setStageFilter("all");
-            }}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 rounded-2xl text-sm font-bold text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition-colors"
-          >
-            <FilterX className="w-4 h-4" />
-            Clear
-          </button>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600">Active in stage</label>
+            <select
+              value={stageFilter}
+              onChange={(event) => setStageFilter(event.target.value as StageFilter)}
+              className="h-9 w-full px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            >
+              <option value="all">All Stages</option>
+              {LEAD_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+
+        {/* Export Row */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
+              <Calendar size={13} /> Export period:
+            </span>
+            <select
+              value={reportPeriod}
+              onChange={(event) => setReportPeriod(event.target.value as ReportPeriod)}
+              className="h-8 px-2.5 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            >
+              <option value="current_month">Current Month</option>
+              <option value="last_3_months">Last 3 Months</option>
+              <option value="custom">Custom Range</option>
+            </select>
+
+            {reportPeriod === "custom" && (
+              <>
+                <input
+                  type="month"
+                  value={reportFromMonth}
+                  onChange={(event) => setReportFromMonth(event.target.value)}
+                  className="h-8 px-2 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500"
+                />
+                <span className="text-slate-400 text-xs">to</span>
+                <input
+                  type="month"
+                  value={reportToMonth}
+                  onChange={(event) => setReportToMonth(event.target.value)}
+                  className="h-8 px-2 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500"
+                />
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {(searchQuery || roleFilter !== "all" || activeFilter !== "all" || stageFilter !== "all") && (
+              <button
+                onClick={() => {
+                  setSearchQuery("");
+                  setRoleFilter("all");
+                  setActiveFilter("all");
+                  setStageFilter("all");
+                }}
+                className="h-8 inline-flex items-center gap-1 px-2.5 rounded-md border border-slate-300 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+              >
+                <X size={13} /> Reset Filters
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleDownloadAllSalesReps}
+              disabled={downloadCombinedReport.isPending || isCustomRangeInvalid}
+              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-md bg-indigo-600 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-2xs"
+            >
+              <Download size={13} />
+              {downloadCombinedReport.isPending ? "Generating Excel..." : "Export All Reps"}
+            </button>
+          </div>
+        </div>
+
         {isCustomRangeInvalid && (
-          <p className="mt-3 text-sm font-semibold text-rose-600">
-            Select a valid custom month range before exporting.
+          <p className="text-xs font-medium text-rose-600 flex items-center gap-1">
+            <AlertCircle size={13} /> Please select a valid from/to month range.
           </p>
         )}
         {downloadError && (
-          <p className="mt-3 text-sm font-semibold text-rose-600">{downloadError}</p>
+          <p className="text-xs font-medium text-rose-600 flex items-center gap-1">
+            <AlertCircle size={13} /> {downloadError}
+          </p>
         )}
       </div>
 
-      <div>
-        <h2 className="text-sm font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-2 mb-4">
-          <Activity size={16} /> Team Performance Directory
-          <span className="bg-slate-100 px-2 py-0.5 rounded-full text-[10px]">
-            {filteredUsers.length} of {users.length}
-          </span>
-        </h2>
+      {/* Team Directory Table */}
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto custom-scrollbar">
+          <table className="w-full text-left border-collapse min-w-[1100px]">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-[11px] font-semibold uppercase tracking-wider">
+                <th className="px-4 py-3">Team Member</th>
+                <th className="px-4 py-3 text-center">Role</th>
+                <th className="px-4 py-3 text-center">Status</th>
+                <th className="px-4 py-3 text-right">Leads</th>
+                <th className="px-4 py-3 text-right">Open</th>
+                <th className="px-4 py-3 text-right">Won</th>
+                <th className="px-4 py-3 text-right">Lost</th>
+                <th className="px-4 py-3 text-right">Pipeline</th>
+                <th className="px-4 py-3 text-right">Won Revenue</th>
+                <th className="px-4 py-3 text-right">Win %</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredUsers.map((user) => {
+                const stats = statsMap.get(user._id) ?? createEmptyStats(user._id);
+                const canExportRow = user.role !== "admin";
 
-        <div className="bg-white border border-slate-200 rounded-3xl shadow-lg overflow-hidden">
-          <div className="overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left border-collapse min-w-[1250px]">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 text-[10px] font-extrabold uppercase tracking-[0.2em]">
-                  <th className="px-8 py-5">User</th>
-                  <th className="px-8 py-5 text-center">Role</th>
-                  <th className="px-8 py-5 text-center">Status</th>
-                  <th className="px-8 py-5 text-right">Total Leads</th>
-                  <th className="px-8 py-5 text-right">Open Deals</th>
-                  <th className="px-8 py-5 text-right">Won</th>
-                  <th className="px-8 py-5 text-right">Lost</th>
-                  <th className="px-8 py-5 text-right">Pipeline</th>
-                  <th className="px-8 py-5 text-right">Revenue</th>
-                  <th className="px-8 py-5 text-right">Accept %</th>
-                  <th className="px-8 py-5 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {filteredUsers.map((user) => {
-                  const stats = statsMap.get(user._id) ?? createEmptyStats(user._id);
-                  const canExportRow = user.role !== "admin";
+                return (
+                  <tr
+                    key={user._id}
+                    className="hover:bg-slate-50/80 transition-colors group"
+                  >
+                    <td className="px-4 py-3.5">
+                      <Link
+                        href={`/admin/team/${user._id}`}
+                        className="flex items-center gap-3"
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700 font-semibold text-xs shrink-0">
+                          {user.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900 text-xs group-hover:text-indigo-600 transition-colors truncate">
+                            {user.name}
+                          </p>
+                          <p className="text-[11px] text-slate-500 truncate mt-0.5">{user.email}</p>
+                        </div>
+                      </Link>
+                    </td>
 
-                  return (
-                    <tr
-                      key={user._id}
-                      className="hover:bg-slate-50/80 transition-all duration-300 group"
-                    >
-                      <td className="px-8 py-5">
+                    <td className="px-4 py-3.5 text-center">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${formatRoleBadgeColor(
+                          user.role
+                        )}`}
+                      >
+                        {formatRoleLabel(user.role)}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-3.5 text-center">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                          user.isActive
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : "bg-rose-50 text-rose-700 border-rose-200"
+                        }`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${user.isActive ? "bg-emerald-500" : "bg-rose-500"}`} />
+                        {user.isActive ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-3.5 text-right font-medium text-xs tabular-nums text-slate-900">
+                      {stats.totalLeads}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-medium text-xs tabular-nums text-blue-700">
+                      {stats.openDeals}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-medium text-xs tabular-nums text-emerald-700">
+                      {stats.wonDeals}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-medium text-xs tabular-nums text-rose-600">
+                      {stats.lostDeals}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-medium text-xs tabular-nums text-slate-900">
+                      ₹{stats.pipelineValue.toLocaleString("en-IN")}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-semibold text-xs tabular-nums text-emerald-700">
+                      ₹{stats.revenue.toLocaleString("en-IN")}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-medium text-xs tabular-nums text-slate-900">
+                      {stats.acceptanceRate}%
+                    </td>
+
+                    <td className="px-4 py-3.5 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadIndividualSalesRep(user._id)}
+                          className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                          title={canExportRow ? "Download Performance Excel" : "Admin export not available"}
+                          disabled={!canExportRow || downloadingUserId === user._id || isCustomRangeInvalid}
+                        >
+                          <Download size={14} />
+                        </button>
                         <Link
                           href={`/admin/team/${user._id}`}
-                          className="flex items-center gap-3"
+                          className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
+                          title="Open detailed rep profile"
                         >
-                          <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold text-sm">
-                            {user.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="font-bold text-slate-900 text-sm group-hover:text-indigo-700">
-                              {user.name}
-                            </p>
-                            <p className="text-xs text-slate-500">{user.email}</p>
-                          </div>
+                          <Eye size={14} />
                         </Link>
-                      </td>
-
-                      <td className="px-8 py-5 text-center">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest ${formatRoleBadgeColor(
-                            user.role
-                          )}`}
-                        >
-                          {formatRoleLabel(user.role)}
-                        </span>
-                      </td>
-
-                      <td className="px-8 py-5 text-center">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest ${
-                            user.isActive
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-rose-100 text-rose-600"
-                          }`}
-                        >
-                          {user.isActive ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-
-                      <td className="px-8 py-5 text-right font-bold text-slate-900">
-                        {stats.totalLeads}
-                      </td>
-                      <td className="px-8 py-5 text-right font-bold text-slate-900">
-                        {stats.openDeals}
-                      </td>
-                      <td className="px-8 py-5 text-right font-bold text-emerald-600">
-                        {stats.wonDeals}
-                      </td>
-                      <td className="px-8 py-5 text-right font-bold text-rose-500">
-                        {stats.lostDeals}
-                      </td>
-                      <td className="px-8 py-5 text-right font-bold text-slate-900">
-                        INR {stats.pipelineValue.toLocaleString("en-IN")}
-                      </td>
-                      <td className="px-8 py-5 text-right font-bold text-emerald-600">
-                        INR {stats.revenue.toLocaleString("en-IN")}
-                      </td>
-                      <td className="px-8 py-5 text-right font-bold text-slate-900">
-                        {stats.acceptanceRate}%
-                      </td>
-
-                      <td className="px-8 py-5 text-center">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadIndividualSalesRep(user._id)}
-                            className="p-3 bg-white border border-slate-200 rounded-2xl text-slate-400 hover:border-emerald-400 hover:text-emerald-600 transition-all duration-300 inline-flex items-center justify-center group-hover:scale-110 disabled:opacity-60 disabled:cursor-not-allowed"
-                            title={canExportRow ? "Export this user's report" : "Admin report export is not available here"}
-                            disabled={!canExportRow || downloadingUserId === user._id || isCustomRangeInvalid}
-                          >
-                            <Download className="w-4 h-4" />
-                          </button>
-                          <Link
-                            href={`/admin/team/${user._id}`}
-                            className="p-3 bg-white border border-slate-200 rounded-2xl text-slate-400 hover:border-indigo-400 hover:text-indigo-600 transition-all duration-300 inline-flex items-center justify-center group-hover:scale-110"
-                            title="Open performance profile"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {filteredUsers.length === 0 && (
-            <div className="py-16 text-center border-t border-slate-100">
-              <p className="text-sm font-bold text-slate-500">
-                No team members match the selected filters.
-              </p>
-            </div>
-          )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
+
+        {filteredUsers.length === 0 && (
+          <div className="py-14 text-center border-t border-slate-100">
+            <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+              <Users2 size={20} />
+            </div>
+            <p className="text-sm font-semibold text-slate-800">
+              No team members match the selected filters
+            </p>
+            <p className="mt-1 text-xs text-slate-500">Try adjusting your search query or filters.</p>
+          </div>
+        )}
       </div>
     </div>
   );

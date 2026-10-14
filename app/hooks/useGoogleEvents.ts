@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../services/api";
 
 export interface GoogleCalendarEvent {
@@ -24,7 +24,7 @@ export const useGoogleEvents = (enabled = true, refreshKey = 0) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchEvents = async () => {
+  const fetchEvents = useCallback(async () => {
     if (!enabled) {
       setEvents([]);
       setError("");
@@ -43,11 +43,11 @@ export const useGoogleEvents = (enabled = true, refreshKey = 0) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [enabled]);
 
   useEffect(() => {
-    fetchEvents();
-  }, [enabled, refreshKey]);
+    void fetchEvents();
+  }, [fetchEvents, refreshKey]);
 
   return {
     events,

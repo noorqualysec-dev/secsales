@@ -14,6 +14,7 @@ import {
   UserSquare2,
   X,
 } from "lucide-react";
+import { useAdminUsers } from "@/app/hooks/useAdmin";
 import { useLeads } from "@/app/hooks/useLeads";
 import {
   useCreateTask,
@@ -29,6 +30,8 @@ const TASK_STATUSES: TaskStatus[] = [
   "In Progress",
   "Completed",
   "Waiting on someone",
+  "On Hold",
+  "Cancelled",
   "Deferred",
 ];
 
@@ -39,6 +42,8 @@ const statusClasses: Record<TaskStatus, string> = {
   "In Progress": "bg-blue-50 text-blue-700 border-blue-200",
   Completed: "bg-emerald-50 text-emerald-700 border-emerald-200",
   "Waiting on someone": "bg-amber-50 text-amber-700 border-amber-200",
+  "On Hold": "bg-yellow-50 text-yellow-800 border-yellow-200",
+  Cancelled: "bg-rose-50 text-rose-700 border-rose-200",
   Deferred: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
@@ -95,7 +100,9 @@ function TaskEditor({
   const [form, setForm] = useState({
     subject: task?.subject || "",
     description: task?.description || "",
-    dueDate: task?.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : "",
+    dueDate: task?.dueDate
+      ? new Date(task.dueDate).toISOString().split("T")[0]
+      : new Date().toISOString().split("T")[0],
     status: (task?.status || "Pending") as TaskStatus,
     priority: (task?.priority || "Medium") as TaskPriority,
     leadId: task?.leadId || "",
@@ -104,23 +111,25 @@ function TaskEditor({
   const [assigneeError, setAssigneeError] = useState("");
 
   const inputCls =
-    "w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50";
+    "w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-2xl overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[2px]">
+      <div role="dialog" aria-modal="true" aria-labelledby="task-editor-title" className="max-h-[min(90vh,800px)] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
           <div>
-            <h2 className="text-lg font-black text-slate-900">
+            <h2 id="task-editor-title" className="text-base font-semibold text-slate-900">
               {task ? "Edit Task" : "Create Task"}
             </h2>
-            <p className="text-xs font-medium text-slate-400">
+            <p className="mt-1 text-xs text-slate-500">
               {canAssign ? "Assign work to sales reps and track progress." : "Manage your task details and progress."}
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Close task editor"
+            className="rounded-md p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
           >
             <X size={18} />
           </button>
@@ -130,25 +139,31 @@ function TaskEditor({
           onSubmit={(e) => {
             e.preventDefault();
             const normalizedAssignees = normalizeTaskAssigneeIds(form.assignedTo);
-            if (canAssign && normalizedAssignees.length === 0) {
+            if (canAssign && users.length > 0 && normalizedAssignees.length === 0) {
               setAssigneeError("Select at least one assignee.");
               return;
+            }
+            let parsedDueDate = form.dueDate ? new Date(`${form.dueDate}T00:00:00`).getTime() : NaN;
+            if (!Number.isFinite(parsedDueDate)) {
+              const d = new Date();
+              d.setHours(23, 59, 59, 999);
+              parsedDueDate = d.getTime();
             }
             onSave({
               subject: form.subject.trim(),
               description: form.description.trim(),
-              dueDate: new Date(form.dueDate).getTime(),
+              dueDate: parsedDueDate,
               status: form.status,
               priority: form.priority,
               leadId: form.leadId || null,
-              assignedTo: canAssign ? normalizedAssignees : undefined,
+              assignedTo: canAssign && normalizedAssignees.length > 0 ? normalizedAssignees : undefined,
             });
           }}
-          className="space-y-5 p-6"
+          className="space-y-5 p-5 sm:p-6"
         >
           <div className="grid gap-5 md:grid-cols-2">
             <div className="md:col-span-2">
-              <label className="mb-2 block text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
                 Subject
               </label>
               <input
@@ -161,7 +176,7 @@ function TaskEditor({
             </div>
 
             <div className="md:col-span-2">
-              <label className="mb-2 block text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
                 Description
               </label>
               <textarea
@@ -174,7 +189,7 @@ function TaskEditor({
             </div>
 
             <div>
-              <label className="mb-2 block text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
                 Due Date
               </label>
               <input
@@ -187,7 +202,7 @@ function TaskEditor({
             </div>
 
             <div>
-              <label className="mb-2 block text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
                 Priority
               </label>
               <select
@@ -204,7 +219,7 @@ function TaskEditor({
             </div>
 
             <div>
-              <label className="mb-2 block text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
                 Status
               </label>
               <select
@@ -221,7 +236,7 @@ function TaskEditor({
             </div>
 
             <div>
-              <label className="mb-2 block text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
                 Linked Lead
               </label>
               <select
@@ -240,16 +255,16 @@ function TaskEditor({
 
             {canAssign && (
               <div>
-                <label className="mb-2 block text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   Assign To
                 </label>
-                <div className="max-h-52 space-y-2 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                <div className="max-h-52 space-y-1.5 overflow-y-auto rounded-md border border-slate-200 bg-slate-50 p-2">
                   {users.map((user) => {
                     const checked = form.assignedTo.includes(user._id);
                     return (
                       <label
                         key={user._id}
-                        className="flex cursor-pointer items-center justify-between rounded-xl border border-transparent bg-white px-3 py-2 text-sm text-slate-700 transition hover:border-indigo-200"
+                        className="flex cursor-pointer items-center justify-between rounded-md border border-transparent bg-white px-3 py-2 text-sm text-slate-700 transition hover:border-indigo-200"
                       >
                         <div>
                           <p className="font-semibold text-slate-800">{user.name}</p>
@@ -283,18 +298,18 @@ function TaskEditor({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
+          <div className="sticky bottom-0 -mx-5 flex items-center justify-end gap-2 border-t border-slate-200 bg-white/95 px-5 py-4 backdrop-blur sm:-mx-6 sm:px-6">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+              className="rounded-md border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-500 disabled:opacity-50"
+              className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
             >
               {isSaving ? "Saving..." : task ? "Update Task" : "Create Task"}
             </button>
@@ -315,9 +330,15 @@ export function TasksWorkspace({
   adminView?: boolean;
 }) {
   const canAssign = adminView || canAccessAdminPortal(currentUser?.role);
+  const { data: adminUsersData } = useAdminUsers({ enabled: canAssign && users.length === 0 });
+  const allUsers = useMemo(() => {
+    if (users.length > 0) return users;
+    return adminUsersData?.data ?? [];
+  }, [users, adminUsersData?.data]);
+
   const assignableUsers = useMemo(
-    () => users.filter((user) => user.role === "sales_rep" || user.role === "manager"),
-    [users]
+    () => allUsers.filter((user) => user.role === "sales_rep" || user.role === "manager" || user.role === "admin"),
+    [allUsers]
   );
   const [editorTask, setEditorTask] = useState<Task | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -386,7 +407,7 @@ export function TasksWorkspace({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-[1440px] space-y-5 pb-8">
       {editorOpen && (
         <TaskEditor
           task={editorTask}
@@ -402,13 +423,13 @@ export function TasksWorkspace({
         />
       )}
 
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-3 text-3xl font-black tracking-tight text-slate-900">
-            <ClipboardList className="text-indigo-600" size={28} />
+          <h1 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight text-slate-900">
+            <ClipboardList className="text-indigo-600" size={20} />
             Tasks
           </h1>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             {canAssign
               ? "Create, assign, and monitor task execution across the team."
               : "Track your workload, update status, and finish assigned tasks."}
@@ -420,57 +441,57 @@ export function TasksWorkspace({
             setEditorTask(null);
             setEditorOpen(true);
           }}
-          className="inline-flex items-center gap-2 self-start rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-500"
+          className="inline-flex items-center gap-2 self-start rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-700"
         >
           <Plus size={16} />
           New Task
         </button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="grid gap-3 md:grid-cols-3">
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
           <div className="flex items-center gap-3">
-            <div className="rounded-2xl bg-indigo-50 p-3 text-indigo-600">
-              <ClipboardList size={20} />
+            <div className="rounded-md bg-indigo-50 p-2 text-indigo-600">
+              <ClipboardList size={17} />
             </div>
             <div>
-              <p className="text-sm font-bold text-slate-500">Total Tasks</p>
-              <p className="text-3xl font-black text-slate-900">{summary.total}</p>
+              <p className="text-xs font-medium text-slate-500">Total tasks</p>
+              <p className="text-xl font-semibold tabular-nums text-slate-900">{summary.total}</p>
             </div>
           </div>
         </div>
 
-        <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
           <div className="flex items-center gap-3">
-            <div className="rounded-2xl bg-blue-50 p-3 text-blue-600">
-              <CircleDashed size={20} />
+            <div className="rounded-md bg-blue-50 p-2 text-blue-600">
+              <CircleDashed size={17} />
             </div>
             <div>
-              <p className="text-sm font-bold text-slate-500">Open Tasks</p>
-              <p className="text-3xl font-black text-slate-900">{summary.open}</p>
+              <p className="text-xs font-medium text-slate-500">Open tasks</p>
+              <p className="text-xl font-semibold tabular-nums text-slate-900">{summary.open}</p>
             </div>
           </div>
         </div>
 
-        <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
           <div className="flex items-center gap-3">
-            <div className="rounded-2xl bg-rose-50 p-3 text-rose-600">
-              <CalendarDays size={20} />
+            <div className="rounded-md bg-rose-50 p-2 text-rose-600">
+              <CalendarDays size={17} />
             </div>
             <div>
-              <p className="text-sm font-bold text-slate-500">Overdue</p>
-              <p className="text-3xl font-black text-slate-900">{summary.overdue}</p>
+              <p className="text-xs font-medium text-slate-500">Overdue</p>
+              <p className="text-xl font-semibold tabular-nums text-slate-900">{summary.overdue}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="rounded-lg border border-slate-200 bg-white p-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50"
+              className="h-9 w-full rounded-md border border-slate-300 bg-white py-2 pl-10 pr-3 text-xs outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
               placeholder="Search by task, lead, or description..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -478,7 +499,7 @@ export function TasksWorkspace({
           </div>
 
           <select
-            className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50"
+            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             value={status}
             onChange={(e) => setStatus(e.target.value as TaskStatus | "")}
           >
@@ -491,7 +512,7 @@ export function TasksWorkspace({
           </select>
 
           <select
-            className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50"
+            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             value={priority}
             onChange={(e) => setPriority(e.target.value as TaskPriority | "")}
           >
@@ -505,7 +526,7 @@ export function TasksWorkspace({
 
           {canAssign ? (
             <select
-              className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50"
+              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
               value={assignedTo}
               onChange={(e) => setAssignedTo(e.target.value)}
             >
@@ -517,7 +538,7 @@ export function TasksWorkspace({
               ))}
             </select>
           ) : (
-            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+            <div className="flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-xs text-slate-500">
               <Filter size={16} />
               Your assigned tasks
             </div>
@@ -527,14 +548,14 @@ export function TasksWorkspace({
 
       <div className="space-y-4">
         {isLoading ? (
-          <div className="rounded-[2rem] border border-slate-200 bg-white p-10 text-center text-slate-400 shadow-sm">
+          <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
             Loading tasks...
           </div>
         ) : tasks.length === 0 ? (
-          <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white p-12 text-center shadow-sm">
-            <CheckCircle2 className="mx-auto mb-4 text-slate-300" size={32} />
-            <h3 className="text-lg font-black text-slate-800">No tasks found</h3>
-            <p className="mt-2 text-sm text-slate-500">
+          <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
+            <CheckCircle2 className="mx-auto mb-3 text-slate-400" size={24} />
+            <h3 className="text-sm font-semibold text-slate-800">No tasks found</h3>
+            <p className="mt-1 text-xs text-slate-500">
               Try adjusting the filters or create the first task for this view.
             </p>
           </div>
@@ -547,46 +568,46 @@ export function TasksWorkspace({
             return (
               <div
                 key={task.id}
-                className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md"
+                className="rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 hover:bg-slate-50/30"
               >
                 <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center gap-3">
-                      <h2 className="text-xl font-black text-slate-900">{task.subject}</h2>
-                      <span className={`rounded-full border px-3 py-1 text-xs font-bold ${statusClasses[task.status]}`}>
+                      <h2 className="text-sm font-semibold text-slate-900">{task.subject}</h2>
+                      <span className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${statusClasses[task.status]}`}>
                         {task.status}
                       </span>
-                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${priorityClasses[task.priority]}`}>
+                      <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${priorityClasses[task.priority]}`}>
                         {task.priority}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
                         {task.source === "admin" ? "Assigned" : "Self"}
                       </span>
                       {isOverdue && (
-                        <span className="rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">
+                        <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700">
                           Overdue
                         </span>
                       )}
                     </div>
 
                     {task.description && (
-                      <p className="max-w-3xl text-sm leading-6 text-slate-600">{task.description}</p>
+                      <p className="max-w-3xl text-xs leading-5 text-slate-600">{task.description}</p>
                     )}
 
-                    <div className="flex flex-wrap gap-3 text-sm text-slate-500">
-                      <div className="inline-flex items-center gap-2 rounded-2xl bg-slate-50 px-3 py-2">
+                    <div className="flex flex-wrap gap-2 text-xs text-slate-500">
+                      <div className="inline-flex items-center gap-1.5 rounded-md bg-slate-50 px-2.5 py-1.5">
                         <CalendarDays size={15} />
                         Due {dueDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                       </div>
                       {task.leadName && (
-                        <div className="inline-flex items-center gap-2 rounded-2xl bg-slate-50 px-3 py-2">
+                        <div className="inline-flex items-center gap-1.5 rounded-md bg-slate-50 px-2.5 py-1.5">
                           <ClipboardList size={15} />
                           {task.leadName}
                           {task.company ? ` · ${task.company}` : ""}
                         </div>
                       )}
                       {(canAssign || adminView) && (task.assignedToNames?.length || task.assignedToName) && (
-                        <div className="inline-flex items-center gap-2 rounded-2xl bg-slate-50 px-3 py-2">
+                        <div className="inline-flex items-center gap-1.5 rounded-md bg-slate-50 px-2.5 py-1.5">
                           <UserSquare2 size={15} />
                           {(task.assignedToNames && task.assignedToNames.length > 0)
                             ? task.assignedToNames.join(", ")
@@ -594,7 +615,7 @@ export function TasksWorkspace({
                         </div>
                       )}
                       {!canAssign && task.source === "admin" && task.assignedByName && (
-                        <div className="inline-flex items-center gap-2 rounded-2xl bg-slate-50 px-3 py-2">
+                        <div className="inline-flex items-center gap-1.5 rounded-md bg-slate-50 px-2.5 py-1.5">
                           <UserSquare2 size={15} />
                           Assigned by {task.assignedByName}
                         </div>
@@ -604,7 +625,7 @@ export function TasksWorkspace({
 
                   <div className="flex flex-col gap-3 lg:min-w-[240px]">
                     <select
-                      className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50"
+                      className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                       value={task.status}
                       onChange={(e) =>
                         updateTask.mutate({
@@ -626,7 +647,7 @@ export function TasksWorkspace({
                           setEditorTask(task);
                           setEditorOpen(true);
                         }}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
                       >
                         <Pencil size={15} />
                         Edit
@@ -638,7 +659,7 @@ export function TasksWorkspace({
                               deleteTask.mutate(task.id);
                             }
                           }}
-                          className="inline-flex items-center justify-center rounded-2xl border border-rose-200 px-4 py-3 text-rose-600 transition hover:bg-rose-50"
+                          className="inline-flex items-center justify-center rounded-md border border-rose-200 px-3 py-2 text-rose-600 transition hover:bg-rose-50"
                         >
                           <Trash2 size={16} />
                         </button>

@@ -1,10 +1,10 @@
 "use client";
 
-import { TasksWorkspace } from "@/app/components/tasks/TasksWorkspace";
+import { ActivitiesWorkspace } from "@/app/components/activities/ActivitiesWorkspace";
 import { useAuth } from "@/app/hooks/useAuth";
 
 export default function TasksPage() {
   const { user } = useAuth();
 
-  return <TasksWorkspace currentUser={user} />;
+  return <ActivitiesWorkspace currentUser={user} />;
 }

@@ -7,7 +7,7 @@ export const GoogleConnectButton = () => {
     if (loading) return <Button disabled>Loading...</Button>;
 
     return (
-        <Button onClick={connected ? disconnect : connect}>
+        <Button onClick={connected ? () => disconnect() : () => connect()}>
             {connected ? 'Disconnect Google' : 'Connect Google'}
         </Button>
     );

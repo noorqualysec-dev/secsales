@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAdminLeads, useAdminUsers } from "@/app/hooks/useAdmin";
 import {
   Bar, XAxis, YAxis, CartesianGrid,
   ResponsiveContainer, Cell, PieChart, Pie, BarChart,
   Tooltip as RechartsTooltip,
+  type TooltipContentProps,
 } from "recharts";
 import {
   TrendingUp, IndianRupee, Target, Percent, Trophy,
@@ -41,61 +42,84 @@ const MONTH_RANGE_OPTIONS = [
   { label: "24M", value: 24 },
 ];
 
+const EMPTY_LEADS: Lead[] = [];
+const EMPTY_USERS: User[] = [];
 
+type AnalyticsTooltipProps = Partial<Pick<TooltipContentProps<number, string>, "active" | "payload" | "label">>;
+
+function getTooltipRecord(payload: AnalyticsTooltipProps["payload"]): Record<string, unknown> | null {
+  const record: unknown = payload?.[0]?.payload;
+  return typeof record === "object" && record !== null && !Array.isArray(record)
+    ? record as Record<string, unknown>
+    : null;
+}
+
+function getTooltipText(record: Record<string, unknown>, key: string): string {
+  const value = record[key];
+  return typeof value === "string" || typeof value === "number" ? String(value) : "";
+}
+
+function getTooltipNumber(record: Record<string, unknown>, key: string): number {
+  const value = record[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
 
 // ── Custom Tooltips ───────────────────────────────────────────────────────────
 
-function LeadsTooltip({ active, payload, label }: any) {
+function LeadsTooltip({ active, payload, label }: AnalyticsTooltipProps) {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xl text-xs space-y-1.5">
       <p className="font-extrabold text-slate-800 text-[11px] uppercase tracking-widest">{label}</p>
-      <p className="text-indigo-600 font-bold">{payload[0].value} leads</p>
+      <p className="text-indigo-600 font-bold">{payload[0]?.value ?? 0} leads</p>
     </div>
   );
 }
 
-function RevenueTooltip({ active, payload, label }: any) {
+function RevenueTooltip({ active, payload, label }: AnalyticsTooltipProps) {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xl text-xs space-y-1.5">
       <p className="font-extrabold text-slate-800 text-[11px] uppercase tracking-widest">{label}</p>
-      <p className="text-emerald-600 font-bold">₹{Number(payload[0].value).toLocaleString("en-IN")}</p>
+      <p className="text-emerald-600 font-bold">₹{Number(payload[0]?.value ?? 0).toLocaleString("en-IN")}</p>
     </div>
   );
 }
 
-function FunnelTooltip({ active, payload }: any) {
+function FunnelTooltip({ active, payload }: AnalyticsTooltipProps) {
   if (!active || !payload?.length) return null;
-  const d = payload[0].payload;
+  const d = getTooltipRecord(payload);
+  if (!d) return null;
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xl text-xs space-y-1">
-      <p className="font-extrabold text-slate-800">{d.fullStage}</p>
-      <p className="text-slate-600 font-bold">{d.count} leads</p>
-      <p className="text-slate-500 font-bold">Open {d.openCount} · Won {d.wonCount} · Lost {d.lostCount}</p>
-      {d.value > 0 && <p className="text-indigo-600 font-bold">₹{d.value.toLocaleString("en-IN")} pipeline</p>}
+      <p className="font-extrabold text-slate-800">{getTooltipText(d, "fullStage")}</p>
+      <p className="text-slate-600 font-bold">{getTooltipNumber(d, "count")} leads</p>
+      <p className="text-slate-500 font-bold">Open {getTooltipNumber(d, "openCount")} · Won {getTooltipNumber(d, "wonCount")} · Lost {getTooltipNumber(d, "lostCount")}</p>
+      {getTooltipNumber(d, "value") > 0 && <p className="text-indigo-600 font-bold">₹{getTooltipNumber(d, "value").toLocaleString("en-IN")} pipeline</p>}
     </div>
   );
 }
 
-function LostStageTooltip({ active, payload }: any) {
+function LostStageTooltip({ active, payload }: AnalyticsTooltipProps) {
   if (!active || !payload?.length) return null;
-  const d = payload[0].payload;
+  const d = getTooltipRecord(payload);
+  if (!d) return null;
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xl text-xs space-y-1">
-      <p className="font-extrabold text-slate-800">{d.stage}</p>
-      <p className="text-rose-500 font-bold">{d.count} lost · {d.pct}%</p>
+      <p className="font-extrabold text-slate-800">{getTooltipText(d, "stage")}</p>
+      <p className="text-rose-500 font-bold">{getTooltipNumber(d, "count")} lost · {getTooltipNumber(d, "pct")}%</p>
     </div>
   );
 }
 
-function SourceTooltip({ active, payload }: any) {
+function SourceTooltip({ active, payload }: AnalyticsTooltipProps) {
   if (!active || !payload?.length) return null;
-  const d = payload[0].payload;
+  const d = getTooltipRecord(payload);
+  if (!d) return null;
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xl text-xs space-y-1">
-      <p className="font-extrabold text-slate-800 capitalize">{d.name}</p>
-      <p className="text-slate-600 font-bold">{d.value} leads</p>
+      <p className="font-extrabold text-slate-800 capitalize">{getTooltipText(d, "name")}</p>
+      <p className="text-slate-600 font-bold">{getTooltipNumber(d, "value")} leads</p>
     </div>
   );
 }
@@ -106,16 +130,24 @@ export default function AdminAnalyticsPage() {
   const { data: leadData,  isLoading: leadsLoading } = useAdminLeads();
   const { data: userData,  isLoading: usersLoading } = useAdminUsers();
 
-  const leads = leadData?.data ?? [];
-  const users = userData?.data  ?? [];
+  const leads = leadData?.data ?? EMPTY_LEADS;
+  const users = userData?.data ?? EMPTY_USERS;
   const isLoading = leadsLoading || usersLoading;
 
   const [monthRange, setMonthRange] = useState<number>(6);
+  const [referenceTime, setReferenceTime] = useState<number | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReferenceTime(Date.now()), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // ── Window start timestamp ────────────────────────────────────────────────
   const windowStart = useMemo(
-    () => Date.now() - monthRange * 30 * 24 * 60 * 60 * 1000,
-    [monthRange]
+    () => referenceTime === null
+      ? 0
+      : referenceTime - monthRange * 30 * 24 * 60 * 60 * 1000,
+    [monthRange, referenceTime]
   );
 
   // ── Windowed leads (for filter-aware KPIs and conversion stats) ───────────
@@ -217,7 +249,7 @@ export default function AdminAnalyticsPage() {
       .filter(u => u.role !== "admin")
       .map(user => {
         const ul = leads.filter(l => {
-          const aid = (l.assignedTo as any)?._id || l.assignedTo;
+          const aid = typeof l.assignedTo === "string" ? l.assignedTo : l.assignedTo?._id;
           return aid === user._id;
         });
         const won      = ul.filter(l => getLeadOutcome(l) === "won");
@@ -259,84 +291,83 @@ export default function AdminAnalyticsPage() {
   }
 
   return (
-    <div className="space-y-8 animate-fade-in-up">
-
-      {/* ── Month Range Filter ── */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">
-          <SlidersHorizontal size={14} className="text-slate-400" />
-          Period
+    <div className="mx-auto max-w-[1440px] space-y-5 pb-8 animate-fade-in-up">
+      {/* Header Banner */}
+      <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+            <BarChart3 size={13} /> Intelligence & metrics
+          </p>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Pipeline Analytics</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Conversion funnels, deal velocity, and historical revenue performance.
+          </p>
         </div>
-        <div className="flex items-center gap-1.5 bg-slate-100 rounded-xl p-1">
-          {MONTH_RANGE_OPTIONS.map(opt => (
-            <button
-              key={opt.value}
-              onClick={() => setMonthRange(opt.value)}
-              className={`px-4 py-1.5 rounded-lg text-[11px] font-extrabold transition-all duration-200 cursor-pointer ${
-                monthRange === opt.value
-                  ? "bg-white text-indigo-600 shadow-sm border border-slate-200"
-                  : "text-slate-400 hover:text-slate-600"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-slate-500 font-medium hidden sm:inline">Range:</span>
+          <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-1 border border-slate-200">
+            {MONTH_RANGE_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => setMonthRange(opt.value)}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                  monthRange === opt.value
+                    ? "bg-white text-indigo-700 shadow-2xs border border-slate-200 font-semibold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <span className="text-[10px] text-slate-400 font-bold ml-1">
-          Showing last {monthRange} months
-        </span>
-      </div>
+      </header>
 
-      {/* ── KPI Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           {
             label: "Total Won Revenue",
             value: `₹${totalRevenue.toLocaleString("en-IN")}`,
-            sub:   `${wonLeads.length} deals closed`,
-            icon:  IndianRupee,
+            sub: `${wonLeads.length} deals closed`,
+            icon: IndianRupee,
             color: "text-emerald-600",
-            bg:    "bg-emerald-50",
-            bar:   "bg-emerald-500",
+            bg: "bg-emerald-50",
           },
           {
             label: "Open Pipeline",
             value: `₹${pipelineValue.toLocaleString("en-IN")}`,
-            sub:   `${openLeads.length} active deals`,
-            icon:  TrendingUp,
+            sub: `${openLeads.length} active deals`,
+            icon: TrendingUp,
             color: "text-indigo-600",
-            bg:    "bg-indigo-50",
-            bar:   "bg-indigo-500",
+            bg: "bg-indigo-50",
           },
           {
             label: "Win Rate",
             value: `${winRate}%`,
-            sub:   `${wonLeads.length}W · ${lostLeads.length}L`,
-            icon:  Percent,
+            sub: `${wonLeads.length}W · ${lostLeads.length}L`,
+            icon: Percent,
             color: "text-violet-600",
-            bg:    "bg-violet-50",
-            bar:   "bg-violet-500",
+            bg: "bg-violet-50",
           },
           {
             label: "Avg Won Deal",
             value: `₹${avgDeal.toLocaleString("en-IN")}`,
-            sub:   "per closed deal",
-            icon:  Target,
+            sub: "per closed deal",
+            icon: Target,
             color: "text-amber-600",
-            bg:    "bg-amber-50",
-            bar:   "bg-amber-500",
+            bg: "bg-amber-50",
           },
         ].map(stat => (
-          <div key={stat.label} className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group">
-            <div className={`absolute top-0 left-0 w-1 h-full ${stat.bar}`} />
-            <div className="flex items-center justify-between mb-4">
-              <div className={`${stat.bg} p-3 rounded-xl group-hover:scale-110 transition-transform`}>
-                <stat.icon size={20} className={stat.color} />
-              </div>
+          <div key={stat.label} className="flex items-center gap-3.5 rounded-lg border border-slate-200 bg-white p-4 shadow-sm hover:border-slate-300 transition-colors">
+            <div className={`${stat.bg} flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${stat.color}`}>
+              <stat.icon size={18} />
             </div>
-            <p className="text-2xl font-extrabold text-slate-900 tracking-tight">{stat.value}</p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{stat.label}</p>
-            <p className="text-[10px] text-slate-400 mt-0.5">{stat.sub}</p>
+            <div className="min-w-0">
+              <p className="truncate text-xl font-semibold tabular-nums text-slate-900 tracking-tight">{stat.value}</p>
+              <p className="mt-0.5 text-xs font-medium text-slate-500">{stat.label}</p>
+              <p className="text-[11px] text-slate-400">{stat.sub}</p>
+            </div>
           </div>
         ))}
       </div>
@@ -530,7 +561,7 @@ export default function AdminAnalyticsPage() {
                   fontSize: 11,
                   fontWeight: 800,
                   fill: "#94a3b8",
-                  valueAccessor: (entry) => `${entry.value} (${(entry.payload as any)?.pct ?? 0}%)`,
+                  valueAccessor: (entry) => `${entry.value} (${(entry.payload as { pct?: number }).pct ?? 0}%)`,
                 }}
               >
                 {lostByStageData.map((entry, i) => (
@@ -653,67 +684,67 @@ export default function AdminAnalyticsPage() {
         </div>
 
         {/* Rep Leaderboard — 3/5 */}
-        <div className="lg:col-span-3 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-          <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+        <div className="lg:col-span-3 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-amber-50 rounded-xl flex items-center justify-center">
-                <Trophy size={15} className="text-amber-500" />
+              <div className="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center">
+                <Trophy size={16} className="text-amber-500" />
               </div>
               <div>
-                <h3 className="text-[11px] font-extrabold text-slate-900 uppercase tracking-widest">Rep Leaderboard</h3>
-                <p className="text-[10px] text-slate-400 font-bold mt-0.5">Ranked by total revenue closed</p>
+                <h3 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">Rep Leaderboard</h3>
+                <p className="text-[11px] text-slate-500 font-medium mt-0.5">Ranked by total revenue closed</p>
               </div>
             </div>
-            <span className="text-[10px] font-extrabold text-slate-400 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-100">
+            <span className="text-[11px] font-medium text-slate-500 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-200">
               {leaderboard.length} reps
             </span>
           </div>
 
           {leaderboard.length === 0 ? (
-            <div className="py-16 text-center text-slate-300 italic text-sm">No sales reps found</div>
+            <div className="py-14 text-center text-slate-400 text-xs">No sales reps found</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left min-w-[500px]">
+              <table className="w-full text-left min-w-[500px] border-collapse">
                 <thead>
-                  <tr className="bg-slate-50/60 text-slate-400 text-[9px] font-extrabold uppercase tracking-widest">
-                    <th className="px-5 py-4">Rank</th>
-                    <th className="px-5 py-4">Rep</th>
-                    <th className="px-5 py-4 text-right">Won</th>
-                    <th className="px-5 py-4 text-right">Win Rate</th>
-                    <th className="px-5 py-4 text-right">Revenue</th>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-[11px] font-semibold uppercase tracking-wider">
+                    <th className="px-4 py-3">Rank</th>
+                    <th className="px-4 py-3">Rep</th>
+                    <th className="px-4 py-3 text-right">Won Deals</th>
+                    <th className="px-4 py-3 text-right">Win Rate</th>
+                    <th className="px-4 py-3 text-right">Revenue</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-slate-100">
                   {leaderboard.map((rep, idx) => {
                     const medalColors = [
-                      "bg-amber-100 text-amber-600 border-amber-200",
-                      "bg-slate-100 text-slate-600 border-slate-200",
-                      "bg-orange-100 text-orange-600 border-orange-200",
+                      "bg-amber-100 text-amber-700 border-amber-200",
+                      "bg-slate-100 text-slate-700 border-slate-200",
+                      "bg-orange-100 text-orange-700 border-orange-200",
                     ];
                     return (
-                      <tr key={rep.user._id} className="hover:bg-slate-50/60 transition-colors group">
-                        <td className="px-5 py-4">
-                          <span className={`w-7 h-7 inline-flex items-center justify-center rounded-xl text-[11px] font-extrabold border ${
+                      <tr key={rep.user._id} className="hover:bg-slate-50/80 transition-colors group">
+                        <td className="px-4 py-3.5">
+                          <span className={`w-6 h-6 inline-flex items-center justify-center rounded-md text-xs font-semibold border ${
                             idx < 3 ? medalColors[idx] : "text-slate-400 border-transparent"
                           }`}>
                             {idx + 1}
                           </span>
                         </td>
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-center text-[11px] font-extrabold text-indigo-600">
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 bg-indigo-50 border border-indigo-100 rounded-lg flex items-center justify-center text-xs font-semibold text-indigo-700">
                               {rep.user.name?.[0]?.toUpperCase()}
                             </div>
                             <div>
-                              <p className="text-sm font-bold text-slate-800">{rep.user.name}</p>
-                              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{rep.user.role}</p>
+                              <p className="text-xs font-semibold text-slate-900">{rep.user.name}</p>
+                              <p className="text-[11px] text-slate-500 capitalize">{rep.user.role.replace("_", " ")}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-right">
-                          <span className="text-sm font-extrabold text-emerald-600">{rep.won}</span>
+                        <td className="px-4 py-3.5 text-right">
+                          <span className="text-xs font-semibold text-emerald-700 tabular-nums">{rep.won}</span>
                         </td>
-                        <td className="px-5 py-4 text-right">
+                        <td className="px-4 py-3.5 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <div className="w-14 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                               <div
@@ -721,11 +752,11 @@ export default function AdminAnalyticsPage() {
                                 style={{ width: `${rep.winRate}%` }}
                               />
                             </div>
-                            <span className="text-[11px] font-extrabold text-slate-700 w-8 text-right">{rep.winRate}%</span>
+                            <span className="text-xs font-medium tabular-nums text-slate-700 w-8 text-right">{rep.winRate}%</span>
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-right">
-                          <span className="text-sm font-extrabold text-slate-900">
+                        <td className="px-4 py-3.5 text-right">
+                          <span className="text-xs font-semibold tabular-nums text-slate-900">
                             ₹{rep.revenue.toLocaleString("en-IN")}
                           </span>
                         </td>
@@ -742,4 +773,3 @@ export default function AdminAnalyticsPage() {
     </div>
   );
 }
-

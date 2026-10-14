@@ -1,36 +1,65 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/app/services/api";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { canAccessAdminPortal } from "@/app/utils/permissions";
 import {
+  ADMIN_TOKEN_KEY,
+  ADMIN_USER_KEY,
   clearAdminSession,
+  clearPrimarySession,
+  getAuthenticatedHomeRoute,
   persistAdminSession,
   persistPrimarySession,
+  PRIMARY_TOKEN_KEY,
+  PRIMARY_USER_KEY,
+  readStoredUser,
 } from "@/app/utils/session";
 
 export default function LoginPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    const token =
+      localStorage.getItem(PRIMARY_TOKEN_KEY) ??
+      localStorage.getItem(ADMIN_TOKEN_KEY);
+    const user =
+      readStoredUser(localStorage.getItem(PRIMARY_USER_KEY)) ??
+      readStoredUser(localStorage.getItem(ADMIN_USER_KEY));
+
+    if (token && user) {
+      router.replace(getAuthenticatedHomeRoute(user.role));
+      return;
+    }
+
+    clearPrimarySession(false);
+    clearAdminSession(false);
+    const checkingTimeout = window.setTimeout(() => setCheckingSession(false), 0);
+    return () => window.clearTimeout(checkingTimeout);
+  }, [router]);
 
   const loginMutation = useMutation({
     mutationFn: async () => {
-      // Connect to the local backend /api/users/login endpoint
       const response = await api.post("/users/login", { email, password });
       return response.data;
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       const { token, ...userData } = data?.data ?? {};
       const user = userData.user || userData;
       
       if (token && user) {
+        await queryClient.cancelQueries();
+        queryClient.clear();
         persistPrimarySession(token, user, false);
 
         if (canAccessAdminPortal(user.role)) {
@@ -41,6 +70,9 @@ export default function LoginPage() {
 
         window.dispatchEvent(new Event("auth-change"));
         window.dispatchEvent(new Event("admin-auth-change"));
+      } else {
+        setError("The sign-in response was incomplete. Please try again.");
+        return;
       }
 
       if (canAccessAdminPortal(user?.role)) {
@@ -53,7 +85,7 @@ export default function LoginPage() {
       const message = axios.isAxiosError(error)
         ? error.response?.data?.message
         : undefined;
-      alert(message || "Login failed. Please verify credentials.");
+      setError(message || "Sign-in failed. Check your credentials and try again.");
     }
   });
 
@@ -62,16 +94,30 @@ export default function LoginPage() {
     loginMutation.mutate();
   };
 
+  if (checkingSession) {
+    return (
+      <div className="flex min-h-48 items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent" />
+      </div>
+    );
+  }
+
   return (
-    <div className="bg-white p-8 rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100">
-      <div className="text-center mb-8">
-        <h1 className="text-2xl font-bold text-slate-900">Welcome Back</h1>
-        <p className="text-sm text-slate-500 mt-2">Sign in to your CRM dashboard</p>
+    <div className="bg-white p-6 sm:p-7 rounded-xl border border-slate-200 shadow-[0_12px_36px_rgba(15,23,42,0.07)]">
+      <div className="text-center mb-6">
+        <h1 className="text-xl font-semibold text-slate-900">Welcome back</h1>
+        <p className="text-[13px] text-slate-500 mt-1">Sign in to your SecSales workspace</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-700" htmlFor="email">
+      {error && (
+        <div role="alert" className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] text-rose-700">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div className="space-y-1.5">
+          <label className="text-[13px] font-medium text-slate-700" htmlFor="email">
             Email Address
           </label>
           <Input 
@@ -80,20 +126,17 @@ export default function LoginPage() {
             type="email" 
             placeholder="you@company.com" 
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => { setEmail(e.target.value); setError(""); }}
             required 
             disabled={loginMutation.isPending}
           />
         </div>
         
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-slate-700" htmlFor="password">
+        <div className="space-y-1.5">
+          <div>
+            <label className="text-[13px] font-medium text-slate-700" htmlFor="password">
               Password
             </label>
-            <Link href="#" className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
-              Forgot password?
-            </Link>
           </div>
           <Input 
             className="text-slate-700" 
@@ -101,22 +144,19 @@ export default function LoginPage() {
             type="password" 
             placeholder="••••••••" 
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => { setPassword(e.target.value); setError(""); }}
             required 
             disabled={loginMutation.isPending}
           />
         </div>
 
-        <Button type="submit" className="w-full mt-2" disabled={loginMutation.isPending}>
-          {loginMutation.isPending ? "Signing in..." : "Sign In"}
+        <Button type="submit" className="w-full mt-1" disabled={loginMutation.isPending}>
+          {loginMutation.isPending ? "Signing in…" : "Sign in"}
         </Button>
       </form>
 
-      <div className="mt-6 text-center text-sm text-slate-600">
-        Don&apos;t have an account?{" "}
-        <Link href="/register" className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline">
-          Create an account
-        </Link>
+      <div className="mt-5 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
+        Access is provided by your SecSales administrator.
       </div>
     </div>
   );

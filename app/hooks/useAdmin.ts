@@ -72,13 +72,23 @@ const buildSalesReportParams = (filters: SalesReportFilters): Record<string, str
   return params;
 };
 
-export function useAdminUsers() {
+export function useAdminUsers(options?: { enabled?: boolean }) {
   return useQuery<ApiResponse<User[]>>({
     queryKey: ADMIN_USERS_KEY,
     queryFn: async () => {
       const res = await api.get<ApiResponse<User[]>>("/admin/users");
       return res.data;
     },
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useProvisionUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { name: string; email: string; password: string; role: User["role"] }) =>
+      api.post("/admin/users", data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY }),
   });
 }
 
@@ -104,10 +114,10 @@ export function useAdminStats() {
 }
 
 export function useAdminLeadJourney(id: string) {
-    return useQuery<ApiResponse<{ lead: Lead; assignedUser: User; proposals: any[] }>>({
+    return useQuery<ApiResponse<{ lead: Lead; assignedUser: User; proposals: Proposal[] }>>({
       queryKey: ["admin", "lead", id],
       queryFn: async () => {
-        const res = await api.get<ApiResponse<{ lead: Lead; assignedUser: User; proposals: any[] }>>(`/admin/lead/${id}`);
+        const res = await api.get<ApiResponse<{ lead: Lead; assignedUser: User; proposals: Proposal[] }>>(`/admin/lead/${id}`);
         return res.data;
       },
       enabled: !!id,
@@ -191,11 +201,13 @@ export function useUpdateLeadStatus() {
   return useMutation({
     mutationFn: ({ leadId, ...data }: { leadId: string; status?: string; outcome?: string; lostReason?: string; wonReason?: string; latestRemark?: string }) =>
       api.put(`/admin/leads/${leadId}/status`, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ADMIN_LEADS_KEY });
+    onSuccess: (_data, variables) => {
+      const leadsRefresh = queryClient.invalidateQueries({ queryKey: ADMIN_LEADS_KEY });
+      queryClient.invalidateQueries({ queryKey: ["admin", "lead", variables.leadId] });
       queryClient.invalidateQueries({ queryKey: ADMIN_STATS_KEY });
       queryClient.invalidateQueries({ queryKey: ADMIN_PROPOSALS_KEY });
       queryClient.invalidateQueries({ queryKey: ["proposals"] });
+      return leadsRefresh;
     },
   });
 }

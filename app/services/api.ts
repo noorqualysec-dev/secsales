@@ -1,9 +1,10 @@
 import axios, { InternalAxiosRequestConfig } from "axios";
 
-// Uses a relative path — Next.js rewrites proxy this to localhost:8002/api
-// This means the browser stays on localhost:3000, so CORS never applies!
+const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+
 export const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL + "/api",
+  baseURL: configuredApiUrl ? `${configuredApiUrl}/api` : "/api",
+  timeout: 20_000,
 });
 
 // Interceptor to automatically attach the user's JWT Token to all API requests
@@ -11,11 +12,7 @@ api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     // Let the browser set multipart boundary automatically for FormData uploads.
     if (typeof FormData !== "undefined" && config.data instanceof FormData && config.headers) {
-      if (typeof (config.headers as any).set === "function") {
-        (config.headers as any).set("Content-Type", undefined);
-      } else {
-        delete (config.headers as Record<string, any>)["Content-Type"];
-      }
+      config.headers.delete("Content-Type");
     }
 
     if (typeof window !== "undefined") {
@@ -26,9 +23,12 @@ api.interceptors.request.use(
         tokenValue = localStorage.getItem("admin_token");
       }
 
-      // If no admin token or NOT an admin path, use the standard token
+      // If no admin token or NOT an admin path, use the standard token, then fallback to admin_token
       if (!tokenValue) {
         tokenValue = localStorage.getItem("token");
+      }
+      if (!tokenValue) {
+        tokenValue = localStorage.getItem("admin_token");
       }
 
       if (tokenValue && config.headers) {
@@ -37,5 +37,5 @@ api.interceptors.request.use(
     }
     return config;
   },
-  (error: any) => Promise.reject(error)
+  (error: unknown) => Promise.reject(error)
 );

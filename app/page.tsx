@@ -2,22 +2,30 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { canAccessAdminPortal } from "@/app/utils/permissions";
-import { readStoredUser } from "@/app/utils/session";
+import {
+  clearAdminSession,
+  clearPrimarySession,
+  getAuthenticatedHomeRoute,
+  PRIMARY_TOKEN_KEY,
+  PRIMARY_USER_KEY,
+  readStoredUser,
+} from "@/app/utils/session";
 
 export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const user = readStoredUser(localStorage.getItem("user"));
+    const token = localStorage.getItem(PRIMARY_TOKEN_KEY);
+    const user = readStoredUser(localStorage.getItem(PRIMARY_USER_KEY));
 
-    if (!token) {
+    if (!token || !user) {
+      clearPrimarySession(false);
+      clearAdminSession(false);
       router.replace("/login");
       return;
     }
 
-    router.replace(canAccessAdminPortal(user?.role) ? "/admin/dashboard" : "/dashboard");
+    router.replace(getAuthenticatedHomeRoute(user.role));
   }, [router]);
 
   return (

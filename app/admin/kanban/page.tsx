@@ -1,44 +1,48 @@
 "use client";
 
-import { useAdminLeads, useUpdateLeadStatus } from "@/app/hooks/useAdmin";
+import { useAdminLeads, useAdminProposals, useUpdateLeadStatus } from "@/app/hooks/useAdmin";
+import { useUpdateLead } from "@/app/hooks/useLeads";
+import { useCreateTask, useScheduleMeeting } from "@/app/hooks/useProductivity";
+import { ProposalStageModal } from "@/app/components/kanban/ProposalStageModal";
+import { NegotiationStageModal } from "@/app/components/kanban/NegotiationStageModal";
+import { QuickNoteModal } from "@/app/components/kanban/QuickNoteModal";
 import {
   DndContext,
   DragOverlay,
-  closestCorners,
+  type CollisionDetection,
+  pointerWithin,
+  closestCenter,
   KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
+  useDraggable,
   defaultDropAnimationSideEffects,
   DragStartEvent,
-  DragOverEvent,
   DragEndEvent,
   DropAnimation,
 } from "@dnd-kit/core";
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-  useSortable,
-} from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
+import { snapCenterToCursor } from "@dnd-kit/modifiers";
 import {
   LayoutDashboard,
   Search,
   Mail,
-  Building2,
   Calendar,
+  Phone,
+  UserRound,
+  ClipboardList,
+  FileText,
+  CalendarPlus,
+  StickyNote,
   Eye,
-  Briefcase,
   Database,
-  GripVertical,
   X
 } from "lucide-react";
 import Link from "next/link";
-import { useState, useMemo, useCallback, useEffect, memo } from "react";
-import type { Lead, LeadOutcome } from "@/app/types";
+import { useState, useMemo, memo, type FormEvent } from "react";
+import type { Lead, LeadOutcome, Proposal, TaskPriority } from "@/app/types";
 import {
   PIPELINE_LEAD_STATUSES,
   getLeadBoardColumn,
@@ -49,6 +53,35 @@ import {
 
 const BOARD_COLUMNS = [...PIPELINE_LEAD_STATUSES, "Won", "Lost"] as const;
 type BoardColumn = typeof BOARD_COLUMNS[number];
+const EMPTY_LEADS: Lead[] = [];
+const EMPTY_PROPOSALS: Proposal[] = [];
+type QuickAction = "meeting" | "task" | "note";
+type StageAction = {
+  lead: Lead;
+  stage: PipelineLeadStatus;
+  action: "meeting" | "task";
+};
+type QuickActionForm =
+  | { type: "meeting"; subject: string; startTime: number; endTime: number }
+  | { type: "task"; subject: string; dueDate: number; priority: TaskPriority };
+
+function getErrorMessage(error: unknown): string {
+  if (typeof error === "object" && error !== null && "response" in error) {
+    const response = (error as { response?: unknown }).response;
+    if (typeof response === "object" && response !== null && "data" in response) {
+      const data = (response as { data?: unknown }).data;
+      if (typeof data === "object" && data !== null) {
+        if ("message" in data && typeof (data as { message?: unknown }).message === "string") {
+          return (data as { message: string }).message;
+        }
+        if ("error" in data && typeof (data as { error?: unknown }).error === "string") {
+          return (data as { error: string }).error;
+        }
+      }
+    }
+  }
+  return error instanceof Error ? error.message : "The action could not be completed.";
+}
 
 const STAGE_COLORS: Record<string, string> = {
   "Lead Captured": "bg-slate-500",
@@ -60,6 +93,11 @@ const STAGE_COLORS: Record<string, string> = {
   "Lost": "bg-rose-500"
 };
 
+function getProposalLeadId(proposal: Proposal): string {
+  const lead = proposal.leadId ?? proposal.lead;
+  return typeof lead === "string" ? lead : lead?._id ?? "";
+}
+
 function applyBoardColumn(lead: Lead, column: BoardColumn): Lead {
   if (column === "Won") return { ...lead, outcome: "won" };
   if (column === "Lost") return { ...lead, outcome: "lost" };
@@ -67,6 +105,8 @@ function applyBoardColumn(lead: Lead, column: BoardColumn): Lead {
 }
 
 const dropAnimation: DropAnimation = {
+  duration: 180,
+  easing: "ease",
   sideEffects: defaultDropAnimationSideEffects({
     styles: {
       active: {
@@ -76,134 +116,276 @@ const dropAnimation: DropAnimation = {
   }),
 };
 
+const kanbanCollisionDetection: CollisionDetection = (args) => {
+  const pointerCollisions = pointerWithin(args);
+  return pointerCollisions.length > 0 ? pointerCollisions : closestCenter(args);
+};
+
 // --- Sub-components (Memoized) ---
 
-const KanbanCard = memo(({ lead, isOverlay, onOpen }: { lead: Lead; isOverlay?: boolean; onOpen?: (lead: Lead) => void }) => {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: lead._id,
-    data: {
-      type: "Lead",
-      lead,
-    },
-  });
-
-  const style = {
-    transition,
-    transform: CSS.Translate.toString(transform),
-  };
+const KanbanCardContent = memo(({ 
+  lead, 
+  isOverlay,
+  isDragging = false,
+  onQuickAction,
+}: {
+  lead: Lead;
+  isOverlay?: boolean;
+  isDragging?: boolean;
+  onQuickAction?: (lead: Lead, action: QuickAction) => void;
+}) => {
   const column = getLeadBoardColumn(lead) as BoardColumn;
-
+  const leadName = `${lead.firstName} ${lead.lastName ?? ""}`.trim();
+  const ownerName = typeof lead.assignedTo === "object" && lead.assignedTo ? lead.assignedTo.name : "Unassigned";
+  const isProposalStage = ["Proposal Preparation", "Proposal Sent", "Negotiation"].includes(column);
   const cardContent = (
-    <div
-      onClick={!isOverlay ? () => onOpen?.(lead) : undefined}
-      className={`bg-white border rounded-3xl p-5 shadow-sm hover:shadow-xl transition-all group relative ${
-        isDragging ? "opacity-30 border-indigo-200" : "border-slate-100"
-      } ${isOverlay ? "shadow-2xl ring-2 ring-indigo-500 scale-105 cursor-grabbing" : "cursor-grab"}`}
+    <article
+      role="group"
+      aria-label={`Lead card: ${leadName}, ${column}`}
+      className={`group relative w-full rounded-lg border bg-white p-4 shadow-sm transition-[border-color,box-shadow] ${
+        isDragging ? "border-indigo-300 opacity-30" : "border-slate-200 hover:border-indigo-200 hover:shadow-md"
+      } ${isOverlay ? "w-[300px] border-indigo-400 shadow-xl ring-2 ring-indigo-200" : ""}`}
     >
-      <div className="flex items-start justify-between mb-4 relative z-10">
-        <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg ${STAGE_COLORS[column]} group-hover:scale-110 transition`}>
-            {lead.firstName?.[0] || 'L'}
-          </div>
-          <div>
-            <h4 className="text-sm font-black text-slate-900 leading-tight uppercase tracking-tight truncate max-w-[140px] group-hover:text-indigo-600 transition">
-              {lead.firstName} {lead.lastName}
-            </h4>
-            <p className="text-[9px] font-bold text-slate-400 uppercase truncate max-w-[140px] mt-0.5">
-              {lead.company || "Individual Lead"}
-            </p>
-          </div>
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <Link
+          href={`/admin/leads/${lead._id}`}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
+          aria-label={`Open ${leadName} lead details`}
+          className="flex min-w-0 items-center gap-2.5"
+        >
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-sm font-semibold text-white ${STAGE_COLORS[column]}`}>{lead.firstName?.[0] || "L"}</span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold text-slate-900 group-hover:text-indigo-700">{leadName || "Unnamed lead"}</span>
+            <span className="mt-0.5 block truncate text-xs text-slate-500">{lead.company || "Company not set"}</span>
+          </span>
+        </Link>
+        {!isOverlay && (
+          <Link
+            href={`/admin/leads/${lead._id}`}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+            aria-label={`View ${leadName} details`}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"
+          ><Eye size={15} /></Link>
+        )}
+      </div>
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700">{column}</span>
+          {lead.dealValue !== undefined && lead.dealValue > 0 && <span className="truncate text-xs font-semibold tabular-nums text-slate-800">₹{lead.dealValue.toLocaleString("en-IN")}</span>}
+        </div>
+        <div className="space-y-1.5 text-xs text-slate-600">
+          <p className="flex min-w-0 items-center gap-2"><Mail size={13} className="shrink-0 text-slate-400" /><span className="truncate">{lead.email}</span></p>
+          {lead.phone && <p className="flex min-w-0 items-center gap-2"><Phone size={13} className="shrink-0 text-slate-400" /><span className="truncate">{lead.phoneCountryCode ? `${lead.phoneCountryCode} ` : ""}{lead.phone}</span></p>}
+          <p className="flex min-w-0 items-center gap-2"><UserRound size={13} className="shrink-0 text-slate-400" /><span className="truncate">{ownerName}</span></p>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+          <span className="inline-flex items-center gap-1.5"><Calendar size={12} />{new Date(lead.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+          <span className="truncate capitalize">{lead.source.replaceAll("_", " ")}</span>
         </div>
         {!isOverlay && (
-          <div className="flex items-center gap-1">
-             <div {...attributes} {...listeners} onClick={(e) => e.stopPropagation()} className="p-2 text-slate-300 hover:text-indigo-600 cursor-grab active:cursor-grabbing transition">
-               <GripVertical size={18} />
-            </div>
-            <Link 
-                onClick={(e) => e.stopPropagation()}
-                href={`/admin/leads/${lead._id}`}
-                className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-indigo-600 hover:text-white transition active:scale-90"
-            >
-                <Eye size={14} />
-            </Link>
+          <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2">
+            <button type="button" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onQuickAction?.(lead, "meeting"); }} className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"><CalendarPlus size={13} /> Meeting</button>
+            <button type="button" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onQuickAction?.(lead, "task"); }} className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"><ClipboardList size={13} /> Task</button>
+            <button type="button" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onQuickAction?.(lead, "note"); }} className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"><StickyNote size={13} /> Note</button>
+            {isProposalStage && <Link href={`/admin/leads/${lead._id}#proposal-history`} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()} className="inline-flex min-h-8 items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] font-medium text-indigo-700 hover:bg-indigo-100"><FileText size={13} /> Proposal</Link>}
           </div>
         )}
       </div>
-
-      <div className="space-y-3 relative z-10">
-        <div className="inline-flex rounded-full bg-slate-50 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-slate-500 border border-slate-100">
-          {column}
-        </div>
-        <div className="flex items-center gap-3 text-slate-500">
-          <Mail size={12} className="opacity-40" />
-          <span className="text-[10px] font-bold truncate">{lead.email}</span>
-        </div>
-        <div className="flex items-center justify-between pt-3 border-t border-slate-50">
-          <div className="flex items-center gap-2">
-            <Calendar size={12} className="text-slate-300" />
-            <span className="text-[9px] font-black text-slate-400 uppercase">
-              {new Date(lead.createdAt).toLocaleDateString("en-IN", { day: 'numeric', month: 'short' })}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-indigo-500">
-            <Briefcase size={12} />
-            <span className="text-[9px] font-black uppercase tracking-tighter">{lead.source}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    </article>
   );
+  return cardContent;
+});
+KanbanCardContent.displayName = "KanbanCardContent";
 
-  if (isOverlay) return cardContent;
-
+const KanbanCard = memo(({ lead, onQuickAction }: { lead: Lead; onQuickAction: (lead: Lead, action: QuickAction) => void }) => {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: lead._id,
+    data: { type: "Lead", lead },
+  });
   return (
-    <div ref={setNodeRef} style={style}>
-      {cardContent}
+    <div
+      ref={setNodeRef}
+      style={{ transform: isDragging ? undefined : CSS.Translate.toString(transform) }}
+      {...attributes}
+      {...listeners}
+      className="touch-none cursor-grab active:cursor-grabbing"
+    >
+      <KanbanCardContent lead={lead} isDragging={isDragging} onQuickAction={onQuickAction} />
     </div>
   );
 });
+KanbanCard.displayName = "KanbanCard";
 
-const KanbanColumn = memo(({ stage, leads, onOpen }: { stage: BoardColumn; leads: Lead[]; onOpen: (lead: Lead) => void }) => {
+const KanbanColumn = memo(({ stage, leads, onQuickAction }: {
+  stage: BoardColumn;
+  leads: Lead[];
+  onQuickAction: (lead: Lead, action: QuickAction) => void;
+}) => {
   const { setNodeRef } = useDroppable({
     id: stage,
   });
   const isOutcomeColumn = stage === "Won" || stage === "Lost";
 
   return (
-    <div ref={setNodeRef} className="w-80 flex flex-col gap-4">
-      <div className="flex items-center justify-between px-2">
-        <div className="flex items-center gap-2">
-          <div className={`w-2 h-6 rounded-full ${STAGE_COLORS[stage]}`} />
-          <h2 className="text-[11px] font-black text-slate-900 uppercase tracking-widest leading-none">
-            {stage}
-          </h2>
+    <section ref={setNodeRef} className="flex max-h-[calc(100vh-260px)] min-h-[480px] w-[320px] shrink-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-100/70">
+      <div className="flex items-center justify-between border-b border-slate-200 bg-white px-3.5 py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className={`h-2.5 w-2.5 shrink-0 rounded-full ${STAGE_COLORS[stage]}`} />
+          <h2 className="truncate text-xs font-semibold text-slate-800">{stage}</h2>
         </div>
-        <span className="bg-slate-100 text-[10px] font-black text-slate-500 px-2 py-1 rounded-lg border border-slate-200">
+        <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-600">
           {leads.length}
         </span>
       </div>
 
-      <SortableContext id={stage} items={leads.map(l => l._id)} strategy={verticalListSortingStrategy}>
-        <div className={`flex-1 rounded-4xl p-4 border-2 border-dashed transition-all duration-300 min-h-[500px] ${
-          isOutcomeColumn ? "bg-slate-50/30 border-slate-100" : "bg-slate-50/50 border-transparent"
-        }`}>
-          <div className="space-y-4">
+      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5 transition-colors ${isOutcomeColumn ? "bg-slate-100/50" : ""}`}>
+          <div className="min-h-[450px] space-y-2.5">
             {leads.map((lead) => (
-              <KanbanCard key={lead._id} lead={lead} onOpen={onOpen} />
+              <KanbanCard key={lead._id} lead={lead} onQuickAction={onQuickAction} />
             ))}
+            {leads.length === 0 && <p className="rounded-md border border-dashed border-slate-300 bg-white/60 px-3 py-5 text-center text-xs text-slate-500">Drop a lead here</p>}
           </div>
-        </div>
-      </SortableContext>
-    </div>
+      </div>
+    </section>
   );
 });
+KanbanColumn.displayName = "KanbanColumn";
+
+function QuickActionModal({
+  lead,
+  action,
+  isSaving,
+  onClose,
+  onSave,
+  stageTransition,
+  onSkip,
+  errorMessage,
+}: {
+  lead: Lead;
+  action: "meeting" | "task";
+  isSaving: boolean;
+  onClose: () => void;
+  onSave: (form: QuickActionForm) => void;
+  stageTransition?: PipelineLeadStatus;
+  onSkip?: () => void;
+  errorMessage?: string;
+}) {
+  const [subject, setSubject] = useState(
+    action === "meeting"
+      ? `Meeting with ${lead.firstName} ${lead.lastName ?? ""}`.trim()
+      : `Follow up with ${lead.firstName} ${lead.lastName ?? ""}`.trim()
+  );
+  const [dueDate, setDueDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [priority, setPriority] = useState<TaskPriority>("Medium");
+  const [startTime, setStartTime] = useState(() => {
+    const now = new Date();
+    now.setMinutes(Math.ceil(now.getMinutes() / 15) * 15, 0, 0);
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  });
+  const [endTime, setEndTime] = useState(() => {
+    const now = new Date();
+    now.setMinutes(Math.ceil(now.getMinutes() / 15) * 15 + 30, 0, 0);
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  });
+  const [validationError, setValidationError] = useState("");
+  const inputClass = "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-emerald-50 focus:border-emerald-500 transition-all outline-none";
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setValidationError("");
+
+    if (action === "task") {
+      let dueDateTimestamp = dueDate ? new Date(`${dueDate}T00:00:00`).getTime() : NaN;
+      if (!Number.isFinite(dueDateTimestamp)) {
+        const d = new Date();
+        d.setHours(23, 59, 59, 999);
+        dueDateTimestamp = d.getTime();
+      }
+      onSave({ type: "task", subject: subject.trim(), dueDate: dueDateTimestamp, priority });
+      return;
+    }
+
+    const startTimestamp = startTime ? new Date(startTime).getTime() : NaN;
+    const endTimestamp = endTime ? new Date(endTime).getTime() : NaN;
+    if (!Number.isFinite(startTimestamp) || !Number.isFinite(endTimestamp) || endTimestamp <= startTimestamp) {
+      setValidationError("Choose an end time after the meeting start time.");
+      return;
+    }
+    onSave({ type: "meeting", subject: subject.trim(), startTime: startTimestamp, endTime: endTimestamp });
+  }
+
+  return (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-xs" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSaving) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="kanban-action-title" className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-100 bg-white p-6 sm:p-7 shadow-2xl animate-scale-in">
+        <header className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 id="kanban-action-title" className="text-sm font-black uppercase tracking-wider text-slate-900">{action === "meeting" ? "SCHEDULE INTERACTION" : "CREATE TASK"}</h2>
+            <p className="mt-1 text-xs font-medium text-slate-500">{stageTransition ? `Suggested ${action === "meeting" ? "meeting" : "task"} for moving lead to ${stageTransition} (not mandatory).` : `For ${lead.firstName} ${lead.lastName ?? ""}`.trim()}</p>
+          </div>
+          <button type="button" onClick={onClose} disabled={isSaving} aria-label="Close dialog" className="rounded-xl p-2 text-slate-400 hover:bg-slate-50 hover:text-slate-700 transition"><X size={18} /></button>
+        </header>
+        <form className="space-y-4 pt-5" onSubmit={submit}>
+          <div>
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">{action === "meeting" ? "INTERACTION TITLE *" : "TASK TITLE *"}</label>
+            <input className={inputClass} required value={subject} onChange={(event) => setSubject(event.target.value)} />
+          </div>
+          {action === "meeting" ? (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">STARTS AT</label>
+                <input className={inputClass} type="datetime-local" required value={startTime} onChange={(event) => setStartTime(event.target.value)} />
+              </div>
+              <div>
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">ENDS AT</label>
+                <input className={inputClass} type="datetime-local" min={startTime || undefined} required value={endTime} onChange={(event) => setEndTime(event.target.value)} />
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">DUE DATE *</label>
+                <input className={inputClass} type="date" required value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+              </div>
+              <div>
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">PRIORITY</label>
+                <select className={inputClass} value={priority} onChange={(event) => setPriority(event.target.value as TaskPriority)}>
+                  <option>Low</option><option>Medium</option><option>High</option>
+                </select>
+              </div>
+            </div>
+          )}
+          {errorMessage && (
+            <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600">
+              {errorMessage}
+            </p>
+          )}
+          {validationError && (
+            <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600">
+              {validationError}
+            </p>
+          )}
+          <div className="space-y-2 pt-2">
+            <button type="submit" disabled={isSaving} className="w-full py-3.5 bg-emerald-600 hover:bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl shadow-emerald-500/10 disabled:opacity-50 flex items-center justify-center gap-1.5">
+              {isSaving ? "Saving..." : stageTransition ? (action === "meeting" ? "SCHEDULE AND MOVE STAGE" : "CREATE TASK AND MOVE STAGE") : (action === "meeting" ? "SCHEDULE INTERACTION" : "CREATE TASK")}
+            </button>
+            {onSkip && (
+              <button
+                type="button"
+                onClick={onSkip}
+                disabled={isSaving}
+                className="w-full py-3 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center"
+              >
+                SKIP & MOVE STAGE ONLY
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
 
 function OutcomeModal({
   lead,
@@ -220,7 +402,26 @@ function OutcomeModal({
   const [outcome, setOutcome] = useState<LeadOutcome>(getLeadOutcome(lead));
   const [latestRemark, setLatestRemark] = useState("");
   const [lostReason, setLostReason] = useState(lead.lostReason ?? "");
+  const [error, setError] = useState("");
   const inputCls = "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all";
+
+  const submit = () => {
+    setError("");
+    if (outcome === "won" && !["Proposal Sent", "Negotiation"].includes(status)) {
+      setError("A lead cannot be marked as Won unless it is in the Proposal Sent or Negotiation stage.");
+      return;
+    }
+    if (outcome === "lost" && !lostReason.trim()) {
+      setError("Please add a loss note before marking this lead as lost.");
+      return;
+    }
+    onSave({
+      status,
+      outcome,
+      lostReason: outcome === "lost" ? lostReason.trim() || undefined : undefined,
+      latestRemark: latestRemark.trim() || undefined,
+    });
+  };
 
   return (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-100 flex items-center justify-center p-4">
@@ -246,28 +447,38 @@ function OutcomeModal({
                 { key: "open", label: "Open", cls: "border-indigo-500 bg-indigo-50 text-indigo-700" },
                 { key: "won", label: "Won", cls: "border-emerald-500 bg-emerald-50 text-emerald-700" },
                 { key: "lost", label: "Lost", cls: "border-rose-500 bg-rose-50 text-rose-700" },
-              ].map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setOutcome(item.key as LeadOutcome)}
-                  className={`rounded-2xl border px-3 py-3 text-[11px] font-black uppercase tracking-widest transition ${
-                    outcome === item.key ? item.cls : "border-slate-200 text-slate-500 hover:border-slate-300"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+              ].map((item) => {
+                const isWonDisabled = item.key === "won" && !["Proposal Sent", "Negotiation"].includes(status);
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    disabled={isWonDisabled}
+                    title={isWonDisabled ? "A lead cannot be marked as Won unless it is in Proposal Sent or Negotiation stage." : undefined}
+                    onClick={() => setOutcome(item.key as LeadOutcome)}
+                    className={`rounded-2xl border px-3 py-3 text-[11px] font-black uppercase tracking-widest transition ${
+                      outcome === item.key ? item.cls : "border-slate-200 text-slate-500 hover:border-slate-300"
+                    } ${isWonDisabled ? "opacity-40 cursor-not-allowed" : ""}`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
+            {!["Proposal Sent", "Negotiation"].includes(status) && (
+              <p className="mt-1.5 text-[11px] text-slate-500">
+                A lead can only be marked as Won if in Proposal Sent or Negotiation stage.
+              </p>
+            )}
           </div>
           {outcome === "lost" && (
             <div>
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Loss Note</label>
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Loss Note *</label>
               <textarea
                 className={`${inputCls} min-h-28 resize-none border-rose-200 bg-rose-50/40 focus:ring-rose-50 focus:border-rose-500`}
                 value={lostReason}
                 onChange={(e) => setLostReason(e.target.value)}
-                placeholder="Optional admin loss note."
+                placeholder="Reason why this lead was lost."
               />
             </div>
           )}
@@ -280,14 +491,10 @@ function OutcomeModal({
               placeholder="Optional note for the timeline."
             />
           </div>
+          {error && <p className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-600">{error}</p>}
           <button
             type="button"
-            onClick={() => onSave({
-              status,
-              outcome,
-              lostReason: outcome === "lost" ? lostReason.trim() || undefined : undefined,
-              latestRemark: latestRemark.trim() || undefined,
-            })}
+            onClick={submit}
             disabled={isSaving}
             className="w-full py-4 bg-indigo-600 hover:bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl shadow-indigo-500/10 disabled:opacity-50"
           >
@@ -301,27 +508,43 @@ function OutcomeModal({
 
 export default function AdminKanbanPage() {
   const { data: leadsData, isLoading } = useAdminLeads();
+  const { data: proposalsData, isLoading: isProposalsLoading, error: proposalsError } = useAdminProposals();
   const updateStatus = useUpdateLeadStatus();
+  const updateLead = useUpdateLead();
+  const scheduleMeeting = useScheduleMeeting();
+  const createTask = useCreateTask();
   const [search, setSearch] = useState("");
   const [activeLead, setActiveLead] = useState<Lead | null>(null);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
-  const [localLeads, setLocalLeads] = useState<Lead[]>([]);
+  const [quickAction, setQuickAction] = useState<{ lead: Lead; action: "meeting" | "task" } | null>(null);
+  const [noteLead, setNoteLead] = useState<Lead | null>(null);
+  const [stageAction, setStageAction] = useState<StageAction | null>(null);
+  const [proposalLead, setProposalLead] = useState<Lead | null>(null);
+  const [negotiation, setNegotiation] = useState<{ lead: Lead; proposal: Proposal } | null>(null);
+  const [stageActionError, setStageActionError] = useState("");
+  const [localLeads, setLocalLeads] = useState<Lead[] | null>(null);
+  const boardLeads = localLeads ?? leadsData?.data ?? EMPTY_LEADS;
+  const proposals = proposalsData?.data ?? EMPTY_PROPOSALS;
 
-  useEffect(() => {
-    if (leadsData?.data) {
-      setLocalLeads(leadsData.data);
-    }
-  }, [leadsData]);
+  const moveLeadToStage = (lead: Lead, stage: PipelineLeadStatus) => {
+    setLocalLeads((leadsData?.data ?? EMPTY_LEADS).map((item) =>
+      item._id === lead._id ? applyBoardColumn(item, stage) : item
+    ));
+    updateStatus.mutate(
+      { leadId: lead._id, status: stage, outcome: "open" },
+      { onSettled: () => setLocalLeads(null) }
+    );
+  };
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor)
   );
 
   const columns = useMemo(() => {
     const cols: Record<string, Lead[]> = {};
     BOARD_COLUMNS.forEach(s => cols[s] = []);
-    localLeads.filter(l => 
+    boardLeads.filter(l => 
       `${l.firstName} ${l.lastName}`.toLowerCase().includes(search.toLowerCase()) ||
       l.company?.toLowerCase().includes(search.toLowerCase())
     ).forEach(l => {
@@ -329,95 +552,111 @@ export default function AdminKanbanPage() {
       if (cols[column]) cols[column].push(l);
     });
     return cols;
-  }, [localLeads, search]);
+  }, [boardLeads, search]);
 
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event;
-    const lead = localLeads.find(l => l._id === active.id);
+    const lead = boardLeads.find(l => l._id === active.id);
     if (lead) setActiveLead(lead);
-  };
-
-  const handleDragOver = (event: DragOverEvent) => {
-    const { active, over } = event;
-    if (!over) return;
-
-    const activeId = active.id;
-    const overId = over.id;
-
-    if (activeId === overId) return;
-
-    const activeLead = localLeads.find(l => l._id === activeId);
-    if (!activeLead) return;
-
-    setLocalLeads((prev) => {
-      const activeIdx = prev.findIndex(l => l._id === activeId);
-      const activeL = prev[activeIdx];
-
-      const isOverACard = over.data.current?.type === "Lead";
-      if (isOverACard) {
-        const overIdx = prev.findIndex(l => l._id === overId);
-        const overLead = prev[overIdx];
-        const overColumn = getLeadBoardColumn(overLead) as BoardColumn;
-        if ((getLeadBoardColumn(activeL) as BoardColumn) !== overColumn && overColumn !== "Won" && overColumn !== "Lost") {
-          const updated = applyBoardColumn(activeL, overColumn);
-          const newList = [...prev];
-          newList[activeIdx] = updated;
-          return arrayMove(newList, activeIdx, overIdx);
-        }
-      }
-
-      const isOverAColumn = BOARD_COLUMNS.includes(overId as BoardColumn);
-      if (isOverAColumn && overId !== "Won" && overId !== "Lost" && (getLeadBoardColumn(activeL) as BoardColumn) !== overId) {
-        const updated = applyBoardColumn(activeL, overId as BoardColumn);
-        const newList = [...prev];
-        newList[activeIdx] = updated;
-        return arrayMove(newList, activeIdx, activeIdx);
-      }
-
-      return prev;
-    });
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     setActiveLead(null);
     const { active, over } = event;
-    if (!over) return;
-
-    const activeId = active.id;
-    const overId = over.id;
-
-    const activeLead = localLeads.find(l => l._id === activeId);
-    if (!activeLead) return;
-
-    let finalColumn: BoardColumn = getLeadBoardColumn(activeLead) as BoardColumn;
-    if (BOARD_COLUMNS.includes(overId as BoardColumn)) {
-      finalColumn = overId as BoardColumn;
-    } else {
-      const overLead = localLeads.find(l => l._id === overId);
-      if (overLead) finalColumn = getLeadBoardColumn(overLead) as BoardColumn;
-    }
-
-    const originalLead = leadsData?.data?.find(l => l._id === activeId);
-    const originalColumn = originalLead
-      ? (getLeadBoardColumn(originalLead) as BoardColumn)
-      : (getLeadBoardColumn(activeLead) as BoardColumn);
-    if (finalColumn === "Won" || finalColumn === "Lost") {
-      setLocalLeads(leadsData?.data ?? []);
-      if (originalLead) setEditingLead(originalLead);
+    const originalLead = boardLeads.find((lead) => lead._id === active.id);
+    if (!over || !originalLead) {
+      setLocalLeads(null);
       return;
     }
 
-    if (originalLead && originalColumn !== finalColumn) {
-      updateStatus.mutate({ leadId: activeId as string, status: finalColumn, outcome: "open" });
+    let finalColumn: BoardColumn | undefined;
+    if (over.data.current?.type === "Lead") {
+      const overLead = boardLeads.find((lead) => lead._id === over.id);
+      if (overLead) finalColumn = getLeadBoardColumn(overLead) as BoardColumn;
+    } else {
+      const overId = String(over.id);
+      if (BOARD_COLUMNS.includes(overId as BoardColumn)) finalColumn = overId as BoardColumn;
     }
 
-    if (activeId !== overId) {
-      setLocalLeads(prev => {
-        const aIdx = prev.findIndex(l => l._id === activeId);
-        const oIdx = prev.findIndex(l => l._id === overId);
-        return arrayMove(prev, aIdx, oIdx);
-      });
+    if (!finalColumn) {
+      setLocalLeads(null);
+      return;
     }
+
+    const originalColumn = getLeadBoardColumn(originalLead) as BoardColumn;
+    if (finalColumn === "Won") {
+      setLocalLeads(null);
+      const stage = getLeadStage(originalLead);
+      if (stage !== "Proposal Sent" && stage !== "Negotiation") {
+        setStageActionError("A lead cannot be marked as Won unless it is in the Proposal Sent or Negotiation stage.");
+        return;
+      }
+      setEditingLead(originalLead);
+      return;
+    }
+    if (finalColumn === "Lost") {
+      setLocalLeads(null);
+      setEditingLead(originalLead);
+      return;
+    }
+
+    if (originalColumn === finalColumn) {
+      setLocalLeads(null);
+      return;
+    }
+
+    setStageActionError("");
+    if ((finalColumn === "Proposal Sent" || finalColumn === "Negotiation") && proposalsError) {
+      setStageActionError(proposalsError instanceof Error ? `Unable to verify the lead's proposal: ${proposalsError.message}` : "Unable to verify the lead's proposal. Please try again.");
+      setLocalLeads(null);
+      return;
+    }
+    if (finalColumn === "Discovery Call Scheduled") {
+      setStageAction({ lead: originalLead, stage: finalColumn, action: "meeting" });
+      return;
+    }
+    if (finalColumn === "Requirement Gathering") {
+      setStageAction({ lead: originalLead, stage: finalColumn, action: "task" });
+      return;
+    }
+    const proposal = proposals.find((item) => getProposalLeadId(item) === originalLead._id);
+    if (finalColumn === "Proposal Sent") {
+      if (isProposalsLoading) {
+        setStageActionError("Proposal history is still loading. Please try moving the lead again.");
+        setLocalLeads(null);
+        return;
+      }
+      if (!proposal) {
+        setProposalLead(originalLead);
+        return;
+      }
+      if (proposal.status === "Won" || (proposal.status as string) === "Accepted") {
+        setStageActionError("This proposal has already been accepted and cannot be sent again.");
+        return;
+      }
+      moveLeadToStage(originalLead, finalColumn);
+      return;
+    }
+    if (finalColumn === "Negotiation") {
+      if (isProposalsLoading) {
+        setStageActionError("Proposal history is still loading. Please try moving the lead again.");
+        setLocalLeads(null);
+        return;
+      }
+      if (!proposal) {
+        setStageActionError("A proposal is required before moving a lead into Negotiation.");
+        setLocalLeads(null);
+        return;
+      }
+      setNegotiation({ lead: originalLead, proposal });
+      return;
+    }
+    moveLeadToStage(originalLead, finalColumn);
+  };
+
+  const handleDragCancel = () => {
+    setActiveLead(null);
+    setLocalLeads(null);
   };
 
   if (isLoading) {
@@ -432,7 +671,7 @@ export default function AdminKanbanPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-140px)] flex flex-col gap-6 animate-fade-in-up">
+    <div className="mx-auto flex h-full min-h-0 max-w-[1600px] flex-col gap-4 overflow-hidden p-4 animate-fade-in-up sm:p-5">
       {editingLead && (
         <OutcomeModal
           lead={editingLead}
@@ -441,43 +680,173 @@ export default function AdminKanbanPage() {
           onSave={(payload) => {
             updateStatus.mutate(
               { leadId: editingLead._id, ...payload },
-              { onSuccess: () => setEditingLead(null) }
+              {
+                onSuccess: () => {
+                  setEditingLead(null);
+                  setLocalLeads(null);
+                },
+              }
             );
           }}
         />
       )}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-2">
+      {quickAction && (
+        <QuickActionModal
+          lead={quickAction.lead}
+          action={quickAction.action}
+          errorMessage={stageActionError}
+          isSaving={scheduleMeeting.isPending || createTask.isPending}
+          onClose={() => { setQuickAction(null); setStageActionError(""); }}
+          onSave={(form) => {
+            setStageActionError("");
+            if (form.type === "meeting") {
+              scheduleMeeting.mutate(
+                { leadId: quickAction.lead._id, subject: form.subject, startTime: form.startTime, endTime: form.endTime },
+                {
+                  onSuccess: () => { setQuickAction(null); setStageActionError(""); },
+                  onError: (err) => setStageActionError(getErrorMessage(err)),
+                }
+              );
+              return;
+            }
+            createTask.mutate(
+              { leadId: quickAction.lead._id, subject: form.subject, dueDate: form.dueDate, priority: form.priority },
+              {
+                onSuccess: () => { setQuickAction(null); setStageActionError(""); },
+                onError: (err) => setStageActionError(getErrorMessage(err)),
+              }
+            );
+          }}
+        />
+      )}
+      {stageAction && (
+        <QuickActionModal
+          lead={stageAction.lead}
+          action={stageAction.action}
+          stageTransition={stageAction.stage}
+          errorMessage={stageActionError}
+          isSaving={scheduleMeeting.isPending || createTask.isPending}
+          onClose={() => { setStageAction(null); setStageActionError(""); }}
+          onSkip={() => {
+            moveLeadToStage(stageAction.lead, stageAction.stage);
+            setStageAction(null);
+            setStageActionError("");
+          }}
+          onSave={(form) => {
+            setStageActionError("");
+            if (form.type === "meeting") {
+              scheduleMeeting.mutate(
+                { leadId: stageAction.lead._id, subject: form.subject, startTime: form.startTime, endTime: form.endTime },
+                {
+                  onSuccess: () => {
+                    moveLeadToStage(stageAction.lead, stageAction.stage);
+                    setStageAction(null);
+                    setStageActionError("");
+                  },
+                  onError: (err) => setStageActionError(getErrorMessage(err)),
+                }
+              );
+              return;
+            }
+            createTask.mutate(
+              { leadId: stageAction.lead._id, subject: form.subject, dueDate: form.dueDate, priority: form.priority },
+              {
+                onSuccess: () => {
+                  moveLeadToStage(stageAction.lead, stageAction.stage);
+                  setStageAction(null);
+                  setStageActionError("");
+                },
+                onError: (err) => setStageActionError(getErrorMessage(err)),
+              }
+            );
+          }}
+        />
+      )}
+      {proposalLead && (
+        <ProposalStageModal
+          lead={proposalLead}
+          existingProposal={proposals.find((proposal) => getProposalLeadId(proposal) === proposalLead._id)}
+          onClose={() => setProposalLead(null)}
+          onSent={() => {
+            setProposalLead(null);
+            setLocalLeads(null);
+          }}
+        />
+      )}
+      {negotiation && (
+        <NegotiationStageModal
+          lead={negotiation.lead}
+          proposal={negotiation.proposal}
+          onClose={() => setNegotiation(null)}
+          onSkip={() => {
+            moveLeadToStage(negotiation.lead, "Negotiation");
+            setNegotiation(null);
+          }}
+          onComplete={() => {
+            setNegotiation(null);
+            setLocalLeads(null);
+          }}
+        />
+      )}
+      {noteLead && (
+        <QuickNoteModal
+          lead={noteLead}
+          isSaving={updateLead.isPending}
+          onClose={() => setNoteLead(null)}
+          onSave={(note) => updateLead.mutate(
+            { id: noteLead._id, data: { latestRemark: note } },
+            { onSuccess: () => setNoteLead(null) }
+          )}
+        />
+      )}
+      <header className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-             <LayoutDashboard className="text-indigo-600" size={28} /> LEAD KANBAN
-          </h1>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">High-Precision Visual Pipeline Management</p>
+          <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600"><LayoutDashboard size={13} /> Management workspace</p>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Lead pipeline</h1>
+          <p className="mt-1 text-xs text-slate-500">Drag cards between stages and open lead records for management actions.</p>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="relative group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition" size={16} />
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
             <input 
               type="text"
-              placeholder="Filter by lead name or company..."
+              aria-label="Search leads"
+              placeholder="Search leads"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="bg-white border border-slate-200 rounded-2xl pl-12 pr-6 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-4 focus:ring-indigo-50 transition-all w-full sm:w-72 shadow-sm"
+              className="h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 sm:w-72"
             />
           </div>
-          <Link href="/admin/leads" className="bg-slate-900 text-white p-3 rounded-2xl hover:bg-slate-800 transition shadow-lg active:scale-95 group">
-             <Database size={20} className="group-hover:rotate-12 transition" />
+          <Link href="/admin/leads" aria-label="Open lead directory" className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-indigo-700">
+             <Database size={18} />
           </Link>
         </div>
-      </div>
+      </header>
 
-      <div className="flex-1 overflow-x-auto pb-6 custom-scrollbar">
-        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragOver={handleDragOver} onDragEnd={handleDragEnd}>
-          <div className="flex gap-6 h-full min-w-max px-2">
-            {BOARD_COLUMNS.map((stage) => <KanbanColumn key={stage} stage={stage} leads={columns[stage]} onOpen={setEditingLead} />)}
+      {(stageActionError || updateStatus.error || updateLead.error || scheduleMeeting.error || createTask.error || proposalsError) && (
+        <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          {stageActionError || (updateStatus.error instanceof Error
+            ? updateStatus.error.message
+            : updateLead.error instanceof Error
+              ? updateLead.error.message
+              : scheduleMeeting.error instanceof Error
+              ? scheduleMeeting.error.message
+              : createTask.error instanceof Error
+                ? createTask.error.message
+                : proposalsError instanceof Error
+                  ? proposalsError.message
+                  : "Unable to complete this action. Please try again.")}
+        </div>
+      )}
+
+      <div className="min-h-0 flex-1 overflow-x-auto overscroll-contain pb-3 custom-scrollbar">
+        <DndContext sensors={sensors} collisionDetection={kanbanCollisionDetection} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={handleDragCancel}>
+          <div className="flex h-full min-w-max items-start gap-3 px-1">
+            {BOARD_COLUMNS.map((stage) => <KanbanColumn key={stage} stage={stage} leads={columns[stage]} onQuickAction={(lead, action) => action === "note" ? setNoteLead(lead) : setQuickAction({ lead, action })} />)}
           </div>
-          <DragOverlay dropAnimation={dropAnimation}>
-            {activeLead ? <KanbanCard lead={activeLead} isOverlay /> : null}
+          <DragOverlay modifiers={[snapCenterToCursor]} dropAnimation={dropAnimation}>
+            {activeLead ? <KanbanCardContent lead={activeLead} isOverlay /> : null}
           </DragOverlay>
         </DndContext>
       </div>

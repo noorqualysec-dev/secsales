@@ -7,13 +7,33 @@ export const ADMIN_USER_KEY = "admin_user";
 export const PRIMARY_AUTH_EVENT = "auth-change";
 export const ADMIN_AUTH_EVENT = "admin-auth-change";
 
+export function getAuthenticatedHomeRoute(role: User["role"]): string {
+  return role === "admin" || role === "manager" ? "/admin/dashboard" : "/dashboard";
+}
+
 export function readStoredUser(raw: string | null): User | null {
   if (!raw) {
     return null;
   }
 
   try {
-    return JSON.parse(raw) as User;
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      return null;
+    }
+
+    const user = value as Record<string, unknown>;
+    if (
+      typeof user._id !== "string" ||
+      !user._id.trim() ||
+      typeof user.name !== "string" ||
+      typeof user.email !== "string" ||
+      (user.role !== "admin" && user.role !== "manager" && user.role !== "sales_rep")
+    ) {
+      return null;
+    }
+
+    return value as User;
   } catch {
     return null;
   }

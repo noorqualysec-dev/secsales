@@ -1,19 +1,20 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { api } from "../services/api";
-import { ApiResponse, Task, TaskPriority, TaskStatus } from "../types";
+import { ApiResponse, Lead, Meeting, MeetingStatus, Task, TaskPriority, TaskStatus } from "../types";
 
 export interface SalesSummary {
     openDeals: number;
     wonDeals: number;
-    wonDealsThisMonth: any[];
+    wonDealsThisMonth: Lead[];
     untouchedDeals: number;
     callsToday: number;
     totalMyLeads: number;
     allTasks: Task[];
     openTasks: Task[];
-    meetings: any[];
-    todaysLeads: any[];
-    dealsClosingThisMonth: any[];
+    meetings: Meeting[];
+    todaysLeads: Lead[];
+    dealsClosingThisMonth: Lead[];
 }
 
 let productivityTasksEndpointAvailable: boolean | null = null;
@@ -30,9 +31,15 @@ export interface ScheduleMeetingPayload {
     agenda?: string;
     location?: string;
     meetingMode?: "google_meet" | "zoom" | "phone" | "in_person" | "other";
+    createGoogleMeeting?: boolean;
+    meetLink?: string;
     attendees?: { email: string; name?: string; type?: "sales_rep" | "lead" | "external" }[];
-    status?: "Scheduled" | "Completed" | "Cancelled";
+    status?: MeetingStatus;
 }
+
+export type UpdateMeetingPayload = Partial<ScheduleMeetingPayload> & {
+    status?: MeetingStatus;
+};
 
 export interface TaskFilters {
     status?: TaskStatus | "";
@@ -40,6 +47,14 @@ export interface TaskFilters {
     leadId?: string;
     assignedTo?: string;
     search?: string;
+}
+
+export interface MeetingFilters {
+    status?: MeetingStatus | "";
+    leadId?: string;
+    startDate?: number;
+    endDate?: number;
+    assignedTo?: string;
 }
 
 export interface TaskPayload {
@@ -131,8 +146,8 @@ export function useTasks(filters: TaskFilters = {}) {
                 const res = await api.get<ApiResponse<Task[]>>(`/productivity/tasks${query ? `?${query}` : ""}`);
                 productivityTasksEndpointAvailable = true;
                 return res.data;
-            } catch (error: any) {
-                if (error?.response?.status !== 404) {
+            } catch (error: unknown) {
+                if (!axios.isAxiosError(error) || error.response?.status !== 404) {
                     throw error;
                 }
 
@@ -142,10 +157,29 @@ export function useTasks(filters: TaskFilters = {}) {
         },
         staleTime: 30_000,
         refetchOnWindowFocus: false,
-        retry: (failureCount, error: any) => {
-            if (error?.response?.status === 404) return false;
+        retry: (failureCount, error: unknown) => {
+            if (axios.isAxiosError(error) && error.response?.status === 404) return false;
             return failureCount < 2;
         },
+    });
+}
+
+export function useMeetings(filters: MeetingFilters = {}) {
+    return useQuery<ApiResponse<Meeting[]>>({
+        queryKey: ["productivity", "meetings", filters],
+        queryFn: async () => {
+            const params = new URLSearchParams();
+            if (filters.status) params.append("status", filters.status);
+            if (filters.leadId) params.append("leadId", filters.leadId);
+            if (filters.startDate !== undefined) params.append("startDate", String(filters.startDate));
+            if (filters.endDate !== undefined) params.append("endDate", String(filters.endDate));
+            if (filters.assignedTo) params.append("assignedTo", filters.assignedTo);
+            const query = params.toString();
+            const res = await api.get<ApiResponse<Meeting[]>>(`/productivity/meetings${query ? `?${query}` : ""}`);
+            return res.data;
+        },
+        staleTime: 30_000,
+        refetchOnWindowFocus: false,
     });
 }
 
@@ -156,6 +190,7 @@ export function useScheduleMeeting() {
             api.post("/productivity/meetings", data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["productivity", "summary"] });
+            queryClient.invalidateQueries({ queryKey: ["productivity", "meetings"] });
             queryClient.invalidateQueries({ queryKey: ["leads"] });
         }
     });
@@ -189,7 +224,7 @@ export function useUpdateTask() {
 export function useUpdateMeeting() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({ id, data }: { id: string; data: any }) =>
+        mutationFn: ({ id, data }: { id: string; data: UpdateMeetingPayload }) =>
             api.patch(`/productivity/meetings/${id}`, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["productivity", "summary"] });
