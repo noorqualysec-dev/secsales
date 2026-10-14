@@ -84,7 +84,7 @@ export default function AdminDashboard() {
     );
   }
 
-  const dashboardTitle = user?.role === "manager" ? "Manager Dashboard" : "Executive Overview";
+  const dashboardTitle = user?.role === "manager" ? "Manager Dashboard" : "Executive Dashboard";
   const dashboardSubtitle = user?.role === "manager"
     ? "Monitor your team's pipeline conversion, proposal status, and sales operations."
     : "Monitor your organization's sales pipeline, proposal activity, and user governance.";

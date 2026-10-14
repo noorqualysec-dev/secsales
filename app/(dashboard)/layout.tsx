@@ -13,6 +13,7 @@ const pageTitles: Record<string, string> = {
   "/leads": "Leads",
   "/companies": "Companies",
   "/proposals": "Proposals",
+  "/profile": "My Profile",
 };
 
 const elevatedRouteMap: Array<{
@@ -26,6 +27,7 @@ const elevatedRouteMap: Array<{
   { salesRoute: "/leads", adminRoute: "/admin/leads", preserveNestedPath: true },
   { salesRoute: "/companies", adminRoute: "/admin/companies", preserveNestedPath: true },
   { salesRoute: "/proposals", adminRoute: "/admin/proposals", preserveNestedPath: true },
+  { salesRoute: "/profile", adminRoute: "/admin/profile" },
 ];
 
 function resolveElevatedRoute(pathname: string) {

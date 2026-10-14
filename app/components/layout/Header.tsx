@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, Menu, LogOut, CheckCheck } from "lucide-react";
 import { useNotifications, useMarkAllNotificationsAsRead, useMarkNotificationAsRead } from "@/app/hooks/useNotifications";
@@ -185,16 +186,25 @@ export function Header({ user, pageTitle, onMenuClick, onLogout }: HeaderProps) 
           </div>
         )}
 
-        {/* User info */}
-        <div className="hidden sm:flex flex-col items-end leading-tight">
-          <span className="text-xs font-medium text-slate-700">{user?.name ?? "User"}</span>
-          <span className="text-[10px] text-slate-400 capitalize">{user?.role?.replace("_", " ") ?? ""}</span>
-        </div>
+        {/* User info & avatar */}
+        <Link
+          href="/profile"
+          title="View profile"
+          className="flex items-center gap-2.5 p-1 -m-1 rounded-lg hover:bg-slate-100 transition-colors group cursor-pointer"
+        >
+          <div className="hidden sm:flex flex-col items-end leading-tight">
+            <span className="text-xs font-medium text-slate-700 group-hover:text-indigo-600 transition-colors">
+              {user?.name ?? "User"}
+            </span>
+            <span className="text-[10px] text-slate-400 capitalize">
+              {user?.role?.replace("_", " ") ?? ""}
+            </span>
+          </div>
 
-        {/* Avatar */}
-        <div className="w-8 h-8 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700 text-xs font-semibold">
-          {initials}
-        </div>
+          <div className="w-8 h-8 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700 text-xs font-semibold group-hover:border-indigo-300 transition-colors">
+            {initials}
+          </div>
+        </Link>
 
         {/* Logout */}
         <button

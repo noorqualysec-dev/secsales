@@ -9,7 +9,7 @@ import { ShieldAlert } from "lucide-react";
 import { canAccessAdminPortal, canManageUsers } from "@/app/utils/permissions";
 
 const adminPageTitles: Record<string, string> = {
-  "/admin/dashboard": "Executive Overview",
+  "/admin/dashboard": "Dashboard",
   "/admin/analytics": "Analytics",
   "/admin/tasks": "Task Management",
   "/admin/kanban": "Lead Kanban",
@@ -18,6 +18,7 @@ const adminPageTitles: Record<string, string> = {
   "/admin/companies": "Company Accounts",
   "/admin/proposals": "Financial Monitoring",
   "/admin/team": "Team Performance",
+  "/admin/profile": "Account Profile",
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

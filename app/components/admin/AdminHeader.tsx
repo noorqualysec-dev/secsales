@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { LogOut, ShieldCheck, Menu } from "lucide-react";
 
 interface AdminHeaderProps {
@@ -33,16 +34,20 @@ export function AdminHeader({ pageTitle, role, userName, onMenuClick, onLogout }
       </div>
 
       <div className="flex items-center gap-2.5">
-        <div className="hidden sm:flex items-center gap-2">
+        <Link
+          href="/admin/profile"
+          title="View account profile"
+          className="hidden sm:flex items-center gap-2 px-2 py-1 -my-1 rounded-md hover:bg-slate-50 transition-colors group cursor-pointer"
+        >
           {userName && (
-            <span className="text-xs font-medium text-slate-700 max-w-[140px] truncate">
+            <span className="text-xs font-medium text-slate-700 group-hover:text-indigo-600 max-w-[140px] truncate transition-colors">
               {userName}
             </span>
           )}
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase bg-indigo-50 text-indigo-700 border border-indigo-100">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase bg-indigo-50 text-indigo-700 border border-indigo-100 group-hover:border-indigo-200 transition-colors">
             {roleLabel}
           </span>
-        </div>
+        </Link>
         <div className="h-4 w-px bg-slate-200 hidden sm:block" />
         <button
           onClick={onLogout}

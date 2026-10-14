@@ -2,12 +2,13 @@
 
 export interface User {
   _id: string;
+  id?: string;
   name: string;
   email: string;
   role: "admin" | "sales_rep" | "manager";
   isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string | number;
+  updatedAt?: string | number;
 }
 
 export type LeadStatus =

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/app/services/api";
 import { Button } from "@/app/components/ui/button";
@@ -26,6 +27,7 @@ export default function LoginPage() {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [checkingSession, setCheckingSession] = useState(true);
 
@@ -91,6 +93,10 @@ export default function LoginPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters long");
+      return;
+    }
     loginMutation.mutate();
   };
 
@@ -138,16 +144,28 @@ export default function LoginPage() {
               Password
             </label>
           </div>
-          <Input 
-            className="text-slate-700" 
-            id="password" 
-            type="password" 
-            placeholder="••••••••" 
-            value={password}
-            onChange={(e) => { setPassword(e.target.value); setError(""); }}
-            required 
-            disabled={loginMutation.isPending}
-          />
+          <div className="relative">
+            <Input 
+              className="text-slate-700 pr-10" 
+              id="password" 
+              type={showPassword ? "text" : "password"} 
+              placeholder="••••••••" 
+              value={password}
+              minLength={6}
+              onChange={(e) => { setPassword(e.target.value); setError(""); }}
+              required 
+              disabled={loginMutation.isPending}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              tabIndex={-1}
+            >
+              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
+          </div>
         </div>
 
         <Button type="submit" className="w-full mt-1" disabled={loginMutation.isPending}>
