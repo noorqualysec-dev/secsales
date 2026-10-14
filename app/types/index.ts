@@ -296,6 +296,9 @@ export interface Meeting {
   company?: string;
   meetLink?: string | null;
   googleEventLink?: string;
+  assignedTo?: string;
+  assignedToName?: string;
+  createdBy?: string;
   attendees?: Array<{ email: string; name?: string; type?: "sales_rep" | "lead" | "external" }>;
 }
 

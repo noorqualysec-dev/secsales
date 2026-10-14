@@ -15,11 +15,17 @@ import {
   Plus,
   Search,
   Trash2,
+  Users,
   Video,
   X,
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
+import {
+  UniversalModal,
+  UniversalModalGrid,
+  UniversalModalField,
+} from "@/app/core/modal/UniversalModal";
 import { useAdminUsers } from "@/app/hooks/useAdmin";
 import { useGoogleIntegration } from "@/app/hooks/useGoogleIntegration";
 import { useLeads } from "@/app/hooks/useLeads";
@@ -174,6 +180,7 @@ function ActivityModal({
     endTime: number;
     status: MeetingStatus;
     leadId?: string;
+    assignedTo?: string;
   }) => void;
   onSaveMeeting: (data: {
     id?: string;
@@ -184,6 +191,7 @@ function ActivityModal({
     status: MeetingStatus;
     leadId?: string;
     createGoogleMeeting?: boolean;
+    assignedTo?: string;
   }) => void;
 }) {
   const [kind, setKind] = useState<ActivityKind>(activity?.kind ?? defaultKind);
@@ -203,7 +211,9 @@ function ActivityModal({
     (activity?.status as TaskStatus) ?? "Pending"
   );
   const [assignedTo, setAssignedTo] = useState<string[]>(() => {
-    const defaultIds = normalizeAssignees(activity?.assignedTo);
+    const defaultIds = normalizeAssignees(
+      activity?.assignedTo ?? (activity?.rawMeeting as any)?.assignedTo
+    );
     if (defaultIds.length) return defaultIds;
     return [];
   });
@@ -253,7 +263,7 @@ function ActivityModal({
   };
 
   const inputClass =
-    "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all outline-none";
+    "w-full bg-slate-50/70 border border-slate-200/90 rounded-xl px-4 py-3 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all outline-none";
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -300,6 +310,7 @@ function ActivityModal({
         endTime: end,
         status: callStatus,
         leadId: leadId || undefined,
+        assignedTo: canAssign && assignedTo.length > 0 ? assignedTo[0] : undefined,
       });
       return;
     }
@@ -313,40 +324,56 @@ function ActivityModal({
       status: meetingStatus,
       leadId: leadId || undefined,
       createGoogleMeeting: createGoogleMeet,
+      assignedTo: canAssign && assignedTo.length > 0 ? assignedTo[0] : undefined,
     });
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-xs"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !isSaving) onClose();
-      }}
-    >
-      <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-2xl p-6 sm:p-7 animate-scale-in">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-sm font-black uppercase tracking-wider text-slate-900">
-              {activity ? `EDIT ${activity.kind.toUpperCase()}` : "NEW ACTIVITY"}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Tasks, calls, and meetings scheduled with clients.
-            </p>
-          </div>
+    <UniversalModal
+      isOpen={true}
+      onClose={onClose}
+      size="2xl"
+      isSubmitting={isSaving}
+      icon={
+        kind === "task" ? (
+          <ClipboardList size={18} />
+        ) : kind === "call" ? (
+          <Phone size={18} />
+        ) : (
+          <CalendarDays size={18} />
+        )
+      }
+      title={activity ? `Edit ${activity.kind.toUpperCase()}` : "New Activity"}
+      subtitle="Tasks, calls, and meetings scheduled with clients."
+      footer={
+        <>
           <button
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            aria-label="Close dialog"
-            className="rounded-xl p-2 text-slate-400 hover:bg-slate-50 hover:text-slate-700 transition"
+            className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 cursor-pointer shadow-2xs"
           >
-            <X size={18} />
+            Cancel
           </button>
-        </div>
-
+          <button
+            type="submit"
+            form="activity-modal-form"
+            disabled={isSaving || !subject.trim()}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 shadow-md shadow-indigo-600/20 hover:shadow-lg hover:shadow-indigo-600/30 cursor-pointer"
+          >
+            {isSaving
+              ? "Saving..."
+              : activity
+              ? `Update ${activity.kind}`
+              : `Create ${kind}`}
+          </button>
+        </>
+      }
+    >
+      <form id="activity-modal-form" onSubmit={handleSubmit} className="space-y-4">
         {/* Kind Selector (only if creating new) */}
         {!activity && (
-          <div className="mt-4 flex rounded-xl bg-slate-100 p-1">
+          <div className="flex rounded-xl bg-slate-100 p-1 mb-2">
             {(
               [
                 { type: "task", label: "Task", icon: ClipboardList },
@@ -361,7 +388,7 @@ function ActivityModal({
                   key={item.type}
                   type="button"
                   onClick={() => setKind(item.type)}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition ${
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
                     active
                       ? "bg-white text-indigo-700 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
@@ -375,11 +402,14 @@ function ActivityModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div>
-            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
-              {kind === "task" ? "TASK TITLE *" : kind === "call" ? "CALL TITLE *" : "MEETING TITLE *"}
-            </label>
+        {/* 2 to 3 Grid Controls */}
+        <UniversalModalGrid cols={3} gap="gap-4">
+          {/* Row 1: Title (2 cols) & Associated Lead (1 col) */}
+          <UniversalModalField
+            label={kind === "task" ? "Task Title" : kind === "call" ? "Call Title" : "Meeting Title"}
+            required
+            colSpan={2}
+          >
             <input
               autoFocus
               className={inputClass}
@@ -395,25 +425,9 @@ function ActivityModal({
                   : "Product demo & walkthrough"
               }
             />
-          </div>
+          </UniversalModalField>
 
-          <div>
-            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
-              DESCRIPTION
-            </label>
-            <textarea
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all min-h-20 resize-y outline-none"
-              maxLength={2000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Key notes, agenda items, or deliverables..."
-            />
-          </div>
-
-          <div>
-            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
-              ASSOCIATED LEAD
-            </label>
+          <UniversalModalField label="Associated Lead" colSpan={1}>
             <select
               className={inputClass}
               value={leadId}
@@ -426,43 +440,34 @@ function ActivityModal({
                 </option>
               ))}
             </select>
-          </div>
+          </UniversalModalField>
 
+          {/* Row 2: Depending on kind, 3 columns! */}
           {kind === "task" ? (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
-                    DUE DATE *
-                  </label>
-                  <input
-                    className={inputClass}
-                    type="date"
-                    required
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
-                    PRIORITY
-                  </label>
-                  <select
-                    className={inputClass}
-                    value={priority}
-                    onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                  >
-                    {TASK_PRIORITIES.map((p) => (
-                      <option key={p} value={p}>{p}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <UniversalModalField label="Due Date" required colSpan={1}>
+                <input
+                  className={inputClass}
+                  type="date"
+                  required
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                />
+              </UniversalModalField>
 
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
-                  STATUS
-                </label>
+              <UniversalModalField label="Priority" colSpan={1}>
+                <select
+                  className={inputClass}
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value as TaskPriority)}
+                >
+                  {TASK_PRIORITIES.map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
+              </UniversalModalField>
+
+              <UniversalModalField label="Status" colSpan={1}>
                 <select
                   className={inputClass}
                   value={taskStatus}
@@ -472,62 +477,32 @@ function ActivityModal({
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
-              </div>
-
-              {canAssign && users.length > 0 && (
-                <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
-                    ASSIGN TO
-                  </label>
-                  <select
-                    className={inputClass}
-                    value={assignedTo[0] ?? ""}
-                    onChange={(e) => setAssignedTo(e.target.value ? [e.target.value] : [])}
-                  >
-                    <option value="">Unassigned</option>
-                    {users.map((u) => (
-                      <option key={u._id} value={u._id}>
-                        {u.name} ({u.role})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              </UniversalModalField>
             </>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
-                    STARTS AT *
-                  </label>
-                  <input
-                    className={inputClass}
-                    type="datetime-local"
-                    required
-                    value={startDateTime}
-                    onChange={(e) => setStartDateTime(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
-                    ENDS AT *
-                  </label>
-                  <input
-                    className={inputClass}
-                    type="datetime-local"
-                    min={startDateTime || undefined}
-                    required
-                    value={endDateTime}
-                    onChange={(e) => setEndDateTime(e.target.value)}
-                  />
-                </div>
-              </div>
+              <UniversalModalField label="Starts At" required colSpan={1}>
+                <input
+                  className={inputClass}
+                  type="datetime-local"
+                  required
+                  value={startDateTime}
+                  onChange={(e) => setStartDateTime(e.target.value)}
+                />
+              </UniversalModalField>
 
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
-                  STATUS
-                </label>
+              <UniversalModalField label="Ends At" required colSpan={1}>
+                <input
+                  className={inputClass}
+                  type="datetime-local"
+                  min={startDateTime || undefined}
+                  required
+                  value={endDateTime}
+                  onChange={(e) => setEndDateTime(e.target.value)}
+                />
+              </UniversalModalField>
+
+              <UniversalModalField label="Status" colSpan={1}>
                 <select
                   className={inputClass}
                   value={kind === "call" ? callStatus : meetingStatus}
@@ -543,122 +518,145 @@ function ActivityModal({
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
-              </div>
-
-              {kind === "meeting" && (
-                <div
-                  className={`rounded-2xl border p-3.5 transition-all ${
-                    createGoogleMeet
-                      ? googleConnected
-                        ? "border-emerald-200 bg-emerald-50/30"
-                        : "border-amber-200 bg-amber-50/40"
-                      : "border-indigo-100 bg-indigo-50/50"
-                  }`}
-                >
-                  <label className="flex items-start gap-2.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                      checked={createGoogleMeet}
-                      onChange={(e) => setCreateGoogleMeet(e.target.checked)}
-                    />
-                    <div className="flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-bold text-slate-800">
-                          Create Google Meeting (generates Meet link)
-                        </span>
-                        {createGoogleMeet && (
-                          googleConnected ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800">
-                              <CheckCircle2 size={10} /> Connected
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
-                              <AlertCircle size={10} /> Not Connected
-                            </span>
-                          )
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
-                        Generates a Google Meet video conference link for direct access.
-                      </p>
-                    </div>
-                  </label>
-
-                  {/* Connect Google Callout if not connected */}
-                  {createGoogleMeet && !googleConnected && (
-                    <div className="mt-3 rounded-xl border border-amber-200 bg-white p-3 shadow-xs">
-                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-start gap-2 min-w-0">
-                          <AlertCircle size={15} className="mt-0.5 text-amber-600 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-slate-900">
-                              Google is not connected
-                            </p>
-                            <p className="text-[11px] text-slate-500 leading-tight">
-                              Connect your Google account to automatically sync this meeting and generate a verified Google Meet conference link.
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => connectGoogle(true)}
-                            disabled={isConnectingGoogle || googleLoading}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition disabled:opacity-50"
-                          >
-                            <Video size={13} />
-                            {isConnectingGoogle ? "Opening Google..." : "Connect Google"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => refetchGoogle()}
-                            title="Check connection status"
-                            className="rounded-xl border border-slate-200 bg-slate-50 p-1.5 text-slate-500 hover:bg-slate-100 transition"
-                          >
-                            <RefreshCw size={13} className={googleLoading ? "animate-spin" : ""} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* If connected, show active account sync confirmation */}
-                  {createGoogleMeet && googleConnected && (
-                    <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 pl-6.5">
-                      <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                      <span>Google account connected. Real-time calendar invite &amp; Meet link will sync.</span>
-                    </div>
-                  )}
-                </div>
-              )}
+              </UniversalModalField>
             </>
           )}
 
+          {/* Row 3: Assign To & Google Meet */}
+          {canAssign && users.length > 0 && (
+            <UniversalModalField label="Assign To" colSpan={kind === "meeting" ? 1 : 3}>
+              <select
+                className={inputClass}
+                value={assignedTo[0] ?? ""}
+                onChange={(e) => setAssignedTo(e.target.value ? [e.target.value] : [])}
+              >
+                <option value="">Unassigned</option>
+                {users.map((u) => (
+                  <option key={u._id} value={u._id}>
+                    {u.name} ({u.role})
+                  </option>
+                ))}
+              </select>
+            </UniversalModalField>
+          )}
+
+          {kind === "meeting" && (
+            <div
+              className={`${
+                canAssign && users.length > 0 ? "col-span-1 md:col-span-2" : "col-span-full"
+              } flex flex-col justify-center`}
+            >
+              <div
+                className={`rounded-2xl border p-3.5 transition-all ${
+                  createGoogleMeet
+                    ? googleConnected
+                      ? "border-emerald-200 bg-emerald-50/30"
+                      : "border-amber-200 bg-amber-50/40"
+                    : "border-indigo-100 bg-indigo-50/50"
+                }`}
+              >
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    checked={createGoogleMeet}
+                    onChange={(e) => setCreateGoogleMeet(e.target.checked)}
+                  />
+                  <div className="flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-slate-800">
+                        Create Google Meeting (generates Meet link)
+                      </span>
+                      {createGoogleMeet && (
+                        googleConnected ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800">
+                            <CheckCircle2 size={10} /> Connected
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
+                            <AlertCircle size={10} /> Not Connected
+                          </span>
+                        )
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      Generates a Google Meet video conference link for direct access.
+                    </p>
+                  </div>
+                </label>
+
+                {createGoogleMeet && !googleConnected && (
+                  <div className="mt-3 rounded-xl border border-amber-200 bg-white p-3 shadow-xs">
+                    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-start gap-2 min-w-0">
+                        <AlertCircle size={15} className="mt-0.5 text-amber-600 shrink-0" />
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">
+                            Google is not connected
+                          </p>
+                          <p className="text-[11px] text-slate-500 leading-tight">
+                            Connect your Google account to automatically sync this meeting and generate a verified Google Meet conference link.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => connectGoogle(true)}
+                          disabled={isConnectingGoogle || googleLoading}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition disabled:opacity-50"
+                        >
+                          <Video size={13} />
+                          {isConnectingGoogle ? "Opening Google..." : "Connect Google"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => refetchGoogle()}
+                          title="Check connection status"
+                          className="rounded-xl border border-slate-200 bg-slate-50 p-1.5 text-slate-500 hover:bg-slate-100 transition"
+                        >
+                          <RefreshCw size={13} className={googleLoading ? "animate-spin" : ""} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {createGoogleMeet && googleConnected && (
+                  <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 pl-6.5">
+                    <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
+                    <span>Google account connected. Real-time calendar invite &amp; Meet link will sync.</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Full-width Description */}
+          <UniversalModalField label="Description" caption="optional" colSpan="full">
+            <textarea
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all min-h-20 resize-y outline-none"
+              maxLength={2000}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Key notes, agenda items, or deliverables..."
+            />
+          </UniversalModalField>
+
+          {/* Validation or Server Error */}
           {(validationError || serverError) && (
-            <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 animate-fade-in">
+            <div
+              role="alert"
+              className="col-span-full flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 animate-fade-in"
+            >
               <AlertCircle size={15} className="mt-0.5 shrink-0 text-rose-600" />
               <span>{validationError || serverError}</span>
             </div>
           )}
-
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="w-full py-3.5 bg-indigo-600 hover:bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl shadow-indigo-500/10 disabled:opacity-50 flex items-center justify-center gap-1.5"
-            >
-              {isSaving
-                ? "Saving..."
-                : activity
-                ? `UPDATE ${activity.kind.toUpperCase()}`
-                : `CREATE ${kind.toUpperCase()}`}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </UniversalModalGrid>
+      </form>
+    </UniversalModal>
   );
 }
 
@@ -687,10 +685,19 @@ export function ActivitiesWorkspace({
 
   const [activeTab, setActiveTab] = useState<"all" | ActivityKind>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [selectedUserId, setSelectedUserId] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [modalError, setModalError] = useState("");
   const [editingActivity, setEditingActivity] = useState<UnifiedActivity | null>(null);
+
+  const userMap = useMemo(() => {
+    const map = new Map<string, User>();
+    for (const u of allUsers) {
+      if (u._id) map.set(u._id, u);
+    }
+    return map;
+  }, [allUsers]);
 
   // Queries
   const { data: leadsData } = useLeads({ enabled: modalOpen });
@@ -747,6 +754,7 @@ export function ActivitiesWorkspace({
         leadName: m.leadName,
         company: m.company,
         meetLink: meetLink || undefined,
+        assignedTo: m.assignedTo ? [String(m.assignedTo)] : [],
         rawMeeting: m,
       });
     });
@@ -765,6 +773,13 @@ export function ActivitiesWorkspace({
   const filteredActivities = useMemo(() => {
     return allActivities.filter((item) => {
       if (activeTab !== "all" && item.kind !== activeTab) return false;
+      if (selectedUserId !== "all") {
+        const matchesAssignee = item.assignedTo?.includes(selectedUserId);
+        const matchesCreatedBy =
+          (item.rawTask as any)?.createdBy === selectedUserId ||
+          (item.rawMeeting as any)?.createdBy === selectedUserId;
+        if (!matchesAssignee && !matchesCreatedBy) return false;
+      }
       if (statusFilter === "Overdue") {
         if (item.status === "Completed" || item.status === "Cancelled" || item.dateTime >= todayStart) {
           return false;
@@ -784,7 +799,7 @@ export function ActivitiesWorkspace({
       }
       return true;
     });
-  }, [allActivities, activeTab, statusFilter, search, todayStart]);
+  }, [allActivities, activeTab, selectedUserId, statusFilter, search, todayStart]);
 
   // Metric counts
   const metrics = useMemo(() => {
@@ -841,6 +856,7 @@ export function ActivitiesWorkspace({
     endTime: number;
     status: MeetingStatus;
     leadId?: string;
+    assignedTo?: string;
   }) => {
     setModalError("");
     try {
@@ -855,6 +871,7 @@ export function ActivitiesWorkspace({
             meetingMode: "phone",
             status: data.status,
             leadId: data.leadId,
+            assignedTo: data.assignedTo,
           },
         });
       } else {
@@ -866,6 +883,7 @@ export function ActivitiesWorkspace({
           meetingMode: "phone",
           status: data.status,
           leadId: data.leadId || "",
+          assignedTo: data.assignedTo,
         });
       }
       setModalOpen(false);
@@ -884,6 +902,7 @@ export function ActivitiesWorkspace({
     status: MeetingStatus;
     leadId?: string;
     createGoogleMeeting?: boolean;
+    assignedTo?: string;
   }) => {
     setModalError("");
     try {
@@ -899,6 +918,7 @@ export function ActivitiesWorkspace({
             status: data.status,
             leadId: data.leadId,
             createGoogleMeeting: data.createGoogleMeeting,
+            assignedTo: data.assignedTo,
           },
         });
       } else {
@@ -911,6 +931,7 @@ export function ActivitiesWorkspace({
           createGoogleMeeting: data.createGoogleMeeting,
           status: data.status,
           leadId: data.leadId || "",
+          assignedTo: data.assignedTo,
         });
       }
       setModalOpen(false);
@@ -1127,6 +1148,21 @@ export function ActivitiesWorkspace({
             <option value="On Hold">On Hold</option>
             <option value="Cancelled">Cancelled</option>
           </select>
+
+          {canAssign && assignableUsers.length > 0 && (
+            <select
+              value={selectedUserId}
+              onChange={(e) => setSelectedUserId(e.target.value)}
+              className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 outline-none focus:bg-white"
+            >
+              <option value="all">All Team Members</option>
+              {assignableUsers.map((u) => (
+                <option key={u._id} value={u._id}>
+                  {u.name} ({u.role})
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 
@@ -1179,6 +1215,12 @@ export function ActivitiesWorkspace({
                   ? `/admin/leads/${act.leadId}`
                   : `/leads/${act.leadId}`
                 : null;
+
+              const assigneeName =
+                (act.assignedTo && act.assignedTo.length > 0 && userMap.get(act.assignedTo[0])?.name) ||
+                (act.rawTask as any)?.assignedToName ||
+                (act.rawMeeting as any)?.assignedToName ||
+                null;
 
               return (
                 <div
@@ -1281,6 +1323,13 @@ export function ActivitiesWorkspace({
                         {act.priority && (
                           <span className="text-[10px] font-bold text-slate-500">
                             Priority: {act.priority}
+                          </span>
+                        )}
+
+                        {assigneeName && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                            <Users size={10} />
+                            {assigneeName}
                           </span>
                         )}
                       </div>

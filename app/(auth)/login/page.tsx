@@ -77,11 +77,7 @@ export default function LoginPage() {
         return;
       }
 
-      if (canAccessAdminPortal(user?.role)) {
-        router.push("/admin/dashboard");
-      } else {
-        router.push("/dashboard");
-      }
+      router.push("/dashboard");
     },
     onError: (error: unknown) => {
       const message = axios.isAxiosError(error)

@@ -14,6 +14,7 @@ import {
   BarChart3,
   Building2,
   Kanban,
+  ListTodo,
 } from "lucide-react";
 import type { AppRole } from "@/app/utils/permissions";
 
@@ -33,6 +34,7 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { name: "Dashboard",   href: "/admin/dashboard", icon: LayoutDashboard },
+  { name: "Activities",  href: "/admin/activities", icon: ListTodo },
   { name: "Analytics",   href: "/admin/analytics", icon: BarChart3 },
   { name: "Teams",       href: "/admin/team",      icon: Users2 },
   { name: "Lead Kanban", href: "/admin/kanban",    icon: Kanban },
@@ -40,7 +42,6 @@ const navItems: NavItem[] = [
   { name: "All Proposal", href: "/admin/proposals", icon: FileCheck },
   { name: "Company",     href: "/admin/companies", icon: Building2 },
   { name: "Manage User", href: "/admin/users",     icon: Users, requiresAdmin: true },
-  { name: "My Profile",  href: "/admin/profile",   icon: UserCircle },
 ];
 
 export function AdminSidebar({ onClose, role, userName, userEmail }: AdminSidebarProps) {

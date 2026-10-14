@@ -100,10 +100,10 @@ export default function AdminDashboard() {
           <p className="mt-1 text-sm text-slate-600">{dashboardSubtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/analytics" className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+          <Link href="/analytics" className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
             <BarChart3 size={14} /> View analytics
           </Link>
-          <Link href="/admin/leads" className="inline-flex min-h-9 items-center gap-2 rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700 transition-colors shadow-2xs">
+          <Link href="/leads" className="inline-flex min-h-9 items-center gap-2 rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700 transition-colors shadow-2xs">
             <Database size={14} /> Manage leads
           </Link>
         </div>
@@ -177,7 +177,7 @@ export default function AdminDashboard() {
               <p className="mt-0.5 text-xs text-slate-500">Account access and user roles</p>
             </div>
             {showUserManagement && (
-              <Link href="/admin/users" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800">View all <ArrowRight size={13} /></Link>
+              <Link href="/users" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800">View all <ArrowRight size={13} /></Link>
             )}
           </div>
           <div className="divide-y divide-slate-100">
@@ -211,11 +211,11 @@ export default function AdminDashboard() {
           </div>
           <div className="space-y-2">
             {[
-              { label: "Manage User Access", href: "/admin/users", icon: Users, requiresAdmin: true },
-              { label: "Lead Pipeline Board", href: "/admin/kanban", icon: Target },
-              { label: "Team Performance", href: "/admin/team", icon: Activity },
-              { label: "Commercial Proposals", href: "/admin/proposals", icon: HandCoins },
-              { label: "Lead Reassignment", href: "/admin/leads", icon: Database },
+              { label: "Manage User Access", href: "/users", icon: Users, requiresAdmin: true },
+              { label: "Lead Pipeline Board", href: "/kanban", icon: Target },
+              { label: "Team Performance", href: "/team", icon: Activity },
+              { label: "Commercial Proposals", href: "/proposals", icon: HandCoins },
+              { label: "Lead Reassignment", href: "/leads", icon: Database },
             ]
               .filter((link) => !link.requiresAdmin || showUserManagement)
               .map((link) => (

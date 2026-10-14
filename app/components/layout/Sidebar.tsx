@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, FileText, ListTodo, X, Building2, Kanban, UserCircle } from "lucide-react";
+import { LayoutDashboard, Users, FileText, ListTodo, X, Building2, Kanban } from "lucide-react";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -11,7 +11,6 @@ const navItems = [
   { href: "/leads", label: "Leads", icon: Users },
   { href: "/proposals", label: "Proposal", icon: FileText },
   { href: "/companies", label: "Companies", icon: Building2 },
-  { href: "/profile", label: "My Profile", icon: UserCircle },
 ];
 
 interface SidebarProps {

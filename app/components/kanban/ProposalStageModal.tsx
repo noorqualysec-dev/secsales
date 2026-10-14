@@ -1,8 +1,13 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { X } from "lucide-react";
+import { FileText, Send, CheckCircle2 } from "lucide-react";
 import { useCreateProposal, useSendProposal, useUpdateProposal } from "@/app/hooks/useProposals";
+import {
+  UniversalModal,
+  UniversalModalField,
+  UniversalModalGrid,
+} from "@/app/core/modal/UniversalModal";
 import type { Lead, Proposal } from "@/app/types";
 
 const TEST_SCOPES = [
@@ -65,7 +70,9 @@ export function ProposalStageModal({
   const updateProposal = useUpdateProposal();
   const sendProposal = useSendProposal();
   const isSaving = createProposal.isPending || updateProposal.isPending || sendProposal.isPending;
-  const inputClass = "w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100";
+
+  const inputClass =
+    "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all outline-none";
 
   function toggleScope(scope: string) {
     setForm((current) => ({
@@ -97,26 +104,26 @@ export function ProposalStageModal({
         const response = await createProposal.mutateAsync({ ...payload, lead: lead._id });
         const id = response.data.data?._id;
         if (!id) throw new Error("The proposal draft was created but its ID was not returned.");
+        setProposalId(id);
       }
-      if (onSaved) {
-        onSaved();
-      } else {
-        onClose();
-      }
+      if (onSaved) onSaved();
+      else onClose();
     } catch (submitError) {
       setError(getErrorMessage(submitError));
     }
   }
 
-  const canSend = ["Proposal Sent", "Negotiation"].includes(lead.status);
+  const canSend = lead.status === "Proposal Sent" || lead.status === "Negotiation";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+
     if (form.testingScope.length === 0) {
       setError("Select at least one service in the proposal scope.");
       return;
     }
+
     if (!canSend) {
       await saveDraftOnly();
       return;
@@ -166,83 +173,197 @@ export function ProposalStageModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSaving) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="kanban-proposal-title" className="max-h-[min(90vh,800px)] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
-          <div>
-            <h2 id="kanban-proposal-title" className="text-sm font-semibold text-slate-900">Prepare and send proposal</h2>
-            <p className="mt-1 text-xs text-slate-500">For {lead.firstName} {lead.lastName}{lead.company ? ` · ${lead.company}` : ""}. Sending the offer moves this lead to Proposal Sent.</p>
-          </div>
-          <button type="button" onClick={onClose} disabled={isSaving} aria-label="Close proposal dialog" className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-50"><X size={16} /></button>
-        </header>
-        {!isConfirming ? <form className="space-y-4 p-5" onSubmit={submit}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_100px]">
-            <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600">Offer amount (optional)</span>
-              <input className={inputClass} type="number" min="0" step="0.01" value={form.value} onChange={(event) => setForm((current) => ({ ...current, value: event.target.value }))} />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600">Currency</span>
-              <input className={inputClass} maxLength={3} minLength={3} pattern="[A-Za-z]{3}" required={!!form.value} value={form.currency} onChange={(event) => setForm((current) => ({ ...current, currency: event.target.value.toUpperCase() }))} />
-            </label>
-          </div>
-          <fieldset>
-            <legend className="mb-2 text-xs font-medium text-slate-600">Testing scope</legend>
-            <div className="flex flex-wrap gap-2">
-              {TEST_SCOPES.map((scope) => {
-                const selected = form.testingScope.includes(scope);
-                return (
-                  <button key={scope} type="button" aria-pressed={selected} onClick={() => toggleScope(scope)} className={`rounded-full border px-2.5 py-1 text-xs transition ${selected ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300"}`}>
-                    {scope}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Commercial terms</span>
-            <textarea className={`${inputClass} resize-y`} rows={2} value={form.commercialTerms} onChange={(event) => setForm((current) => ({ ...current, commercialTerms: event.target.value }))} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Internal notes</span>
-            <textarea className={`${inputClass} resize-y`} rows={2} value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} />
-          </label>
-          {error && <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
-          <footer className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
-            <button type="button" onClick={onClose} disabled={isSaving} className="rounded-md border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50">Cancel</button>
-            <button type="button" onClick={saveDraftOnly} disabled={isSaving || form.testingScope.length === 0} className="rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50">
-              {isSaving ? "Saving..." : existingProposal ? "Save revision only" : "Save draft only"}
+    <UniversalModal
+      isOpen={true}
+      onClose={onClose}
+      size="xl"
+      isSubmitting={isSaving}
+      icon={<FileText size={18} />}
+      title={isConfirming ? "Review Proposal Before Sending" : "Prepare Proposal"}
+      subtitle={`For ${lead.firstName} ${lead.lastName || ""}${lead.company ? ` · ${lead.company}` : ""}`}
+      footer={
+        !isConfirming ? (
+          <>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={onClose}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={saveDraftOnly}
+              disabled={isSaving || form.testingScope.length === 0}
+              className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition disabled:opacity-50 cursor-pointer"
+            >
+              {isSaving ? "Saving..." : existingProposal ? "Save Revision Only" : "Save Draft Only"}
             </button>
             {canSend ? (
-              <button type="submit" disabled={isSaving || form.testingScope.length === 0} className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
-                {isSaving ? "Saving draft..." : "Save and review send"}
+              <button
+                type="submit"
+                form="proposal-stage-form"
+                disabled={isSaving || form.testingScope.length === 0}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50 shadow-md shadow-indigo-500/20 cursor-pointer"
+              >
+                {isSaving ? "Saving..." : "Review & Send"}
               </button>
             ) : (
-              <span className="self-center text-[11px] text-slate-500 italic">
-                Draft only (Lead is at {lead.status})
+              <span className="self-center text-[11px] text-slate-500 italic pr-2">
+                Draft only (Lead at {lead.status})
               </span>
             )}
-          </footer>
-        </form> : (
-          <div className="space-y-4 p-5">
-            <div className="rounded-lg border border-indigo-100 bg-indigo-50/60 p-4">
-              <h3 className="text-sm font-semibold text-slate-900">Review before sending</h3>
-              <p className="mt-1 text-xs text-slate-600">Saving the draft has not changed the lead stage. Confirm sending only when this offer is ready to be presented to the customer.</p>
-              {form.value && <p className="mt-3 text-xs font-semibold text-slate-800">{form.currency} {Number(form.value).toLocaleString()}</p>}
-              <p className="mt-2 text-xs text-slate-600"><span className="font-medium text-slate-700">Scope:</span> {form.testingScope.join(", ")}</p>
-              {form.commercialTerms.trim() && <p className="mt-2 whitespace-pre-wrap text-xs text-slate-600"><span className="font-medium text-slate-700">Terms:</span> {form.commercialTerms}</p>}
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => { if (onSaved) onSaved(); else onClose(); }}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+            >
+              Keep as Draft
+            </button>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => { setError(""); setIsConfirming(false); }}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+            >
+              Back to Edit
+            </button>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={confirmSend}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50 shadow-md shadow-indigo-500/20 cursor-pointer"
+            >
+              <Send size={13} />
+              {isSaving ? "Sending Proposal..." : "Confirm & Send"}
+            </button>
+          </>
+        )
+      }
+    >
+      {!isConfirming ? (
+        <form id="proposal-stage-form" onSubmit={submit} className="space-y-4">
+          <UniversalModalGrid cols={3} gap="gap-4">
+            {/* Offer Amount (2 cols) & Currency (1 col) */}
+            <UniversalModalField label="Offer Amount" colSpan={2} caption="Optional">
+              <input
+                className={inputClass}
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="e.g. 150000"
+                value={form.value}
+                onChange={(event) => setForm((current) => ({ ...current, value: event.target.value }))}
+              />
+            </UniversalModalField>
+
+            <UniversalModalField label="Currency" colSpan={1} required={!!form.value}>
+              <input
+                className={inputClass}
+                maxLength={3}
+                minLength={3}
+                pattern="[A-Za-z]{3}"
+                required={!!form.value}
+                value={form.currency}
+                onChange={(event) => setForm((current) => ({ ...current, currency: event.target.value.toUpperCase() }))}
+              />
+            </UniversalModalField>
+
+            {/* Scope Selection (Full 3 cols) */}
+            <div className="col-span-full">
+              <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block select-none">
+                Testing Scope <span className="text-rose-500 font-bold">*</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {TEST_SCOPES.map((scope) => {
+                  const selected = form.testingScope.includes(scope);
+                  return (
+                    <button
+                      key={scope}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => toggleScope(scope)}
+                      className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                        selected
+                          ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                      }`}
+                    >
+                      {scope}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            {error && <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
-            <footer className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
-              <button type="button" onClick={() => { if (onSaved) onSaved(); else onClose(); }} disabled={isSaving} className="rounded-md border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50">Keep as draft / Close</button>
-              <button type="button" onClick={() => { setError(""); setIsConfirming(false); }} disabled={isSaving} className="rounded-md border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50">Back to edit</button>
-              <button type="button" onClick={confirmSend} disabled={isSaving} className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
-                {isSaving ? "Sending proposal..." : "Confirm send"}
-              </button>
-            </footer>
+
+            {/* 2 Side-by-Side Textareas for Commercial Terms & Internal Notes */}
+            <div className="col-span-full">
+              <UniversalModalGrid cols={2} gap="gap-4">
+                <UniversalModalField label="Commercial Terms" caption="Visible in client agreement" colSpan={1}>
+                  <textarea
+                    className={`${inputClass} resize-y`}
+                    rows={3}
+                    placeholder="Payment milestones, deliverables schedule, or warranty terms..."
+                    value={form.commercialTerms}
+                    onChange={(event) => setForm((current) => ({ ...current, commercialTerms: event.target.value }))}
+                  />
+                </UniversalModalField>
+
+                <UniversalModalField label="Internal Notes" caption="Internal sales notes" colSpan={1}>
+                  <textarea
+                    className={`${inputClass} resize-y`}
+                    rows={3}
+                    placeholder="Internal margin calculations, approval history, or risk notes..."
+                    value={form.notes}
+                    onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))}
+                  />
+                </UniversalModalField>
+              </UniversalModalGrid>
+            </div>
+          </UniversalModalGrid>
+
+          {error && (
+            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-bold text-rose-700 animate-fade-in">
+              {error}
+            </p>
+          )}
+        </form>
+      ) : (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
+            <div className="flex items-center gap-2 mb-2 text-indigo-700 font-bold text-xs uppercase tracking-wider">
+              <CheckCircle2 size={16} />
+              Review Before Sending
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Confirming send delivers this offer to the customer and officially transitions this lead to <strong>Proposal Sent</strong>.
+            </p>
+            {form.value && (
+              <p className="mt-3 text-sm font-black text-slate-900">
+                Total Value: {form.currency} {Number(form.value).toLocaleString()}
+              </p>
+            )}
+            <p className="mt-2 text-xs text-slate-700">
+              <span className="font-bold text-slate-900">Scope:</span> {form.testingScope.join(", ")}
+            </p>
+            {form.commercialTerms.trim() && (
+              <p className="mt-2 whitespace-pre-wrap text-xs text-slate-700">
+                <span className="font-bold text-slate-900">Terms:</span> {form.commercialTerms}
+              </p>
+            )}
           </div>
-        )}
-      </section>
-    </div>
+          {error && (
+            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-bold text-rose-700 animate-fade-in">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+    </UniversalModal>
   );
 }

@@ -35,6 +35,7 @@ export interface ScheduleMeetingPayload {
     meetLink?: string;
     attendees?: { email: string; name?: string; type?: "sales_rep" | "lead" | "external" }[];
     status?: MeetingStatus;
+    assignedTo?: string;
 }
 
 export type UpdateMeetingPayload = Partial<ScheduleMeetingPayload> & {

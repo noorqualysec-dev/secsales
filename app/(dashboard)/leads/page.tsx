@@ -19,6 +19,8 @@ import {
   leadToFormInitial,
   formToApiPayload,
 } from "@/app/components/leads/LeadModal";
+import { useAuth } from "@/app/hooks/useAuth";
+import AdminLeadsPage from "@/app/admin/leads/page";
 
 
 
@@ -394,6 +396,10 @@ function ImportModal({ onClose, onImport, isImporting, result }: {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function LeadsPage() {
+  const { user } = useAuth();
+  const isAdminOrManager = user?.role === "admin" || user?.role === "manager";
+  const [viewMode, setViewMode] = useState<"system" | "rep">("system");
+
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -512,8 +518,42 @@ export default function LeadsPage() {
     </div>
   );
 
+  if (isAdminOrManager && viewMode === "system") {
+    return (
+      <div className="space-y-4 animate-fade-in">
+        <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-2xs">
+          <span className="text-xs font-medium text-slate-500">
+            Current view: <strong className="text-slate-800">System-wide Leads Oversight</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => setViewMode("rep")}
+            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg shadow-2xs hover:bg-indigo-100 transition-colors"
+          >
+            Switch to Personal Pipeline View →
+          </button>
+        </div>
+        <AdminLeadsPage />
+      </div>
+    );
+  }
+
   return (
     <>
+      {isAdminOrManager && (
+        <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-2xs mb-4">
+          <span className="text-xs font-medium text-slate-500">
+            Current view: <strong className="text-slate-800">Personal Pipeline View</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => setViewMode("system")}
+            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg shadow-2xs hover:bg-indigo-100 transition-colors"
+          >
+            ← Switch to System-wide Leads Oversight
+          </button>
+        </div>
+      )}
       {modal.open && (
         <LeadModal
           key={modal.lead?._id ?? "new-lead"}

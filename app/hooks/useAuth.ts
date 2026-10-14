@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "@/app/types";
 import {
   ADMIN_AUTH_EVENT,
+  ADMIN_TOKEN_KEY,
+  ADMIN_USER_KEY,
   PRIMARY_AUTH_EVENT,
   PRIMARY_TOKEN_KEY,
   PRIMARY_USER_KEY,
@@ -23,8 +25,13 @@ export function useAuth(automaticRedirect: boolean = true) {
   const activeIdentity = useRef<string | null>(null);
 
   const checkAuth = useCallback(async () => {
-    const storedToken = localStorage.getItem(PRIMARY_TOKEN_KEY);
-    const storedUser = readStoredUser(localStorage.getItem(PRIMARY_USER_KEY));
+    const storedToken =
+      localStorage.getItem(PRIMARY_TOKEN_KEY) ||
+      localStorage.getItem(ADMIN_TOKEN_KEY);
+    const storedUser =
+      readStoredUser(localStorage.getItem(PRIMARY_USER_KEY)) ||
+      readStoredUser(localStorage.getItem(ADMIN_USER_KEY));
+
     const nextIdentity = storedToken && storedUser
       ? `${storedToken}:${storedUser._id}`
       : null;
@@ -38,8 +45,9 @@ export function useAuth(automaticRedirect: boolean = true) {
     }
 
     if (!storedToken || !storedUser) {
-      if (storedToken || localStorage.getItem(PRIMARY_USER_KEY)) {
+      if (storedToken || localStorage.getItem(PRIMARY_USER_KEY) || localStorage.getItem(ADMIN_USER_KEY)) {
         clearPrimarySession(false);
+        clearAdminSession(false);
       }
       if (automaticRedirect) {
         router.replace("/login");

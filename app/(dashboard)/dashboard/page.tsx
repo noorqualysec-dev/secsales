@@ -28,6 +28,7 @@ import { useProposals } from "@/app/hooks/useProposals";
 import { useTasks, useMeetings } from "@/app/hooks/useProductivity";
 import { useAuth } from "@/app/hooks/useAuth";
 import { canAccessAdminPortal } from "@/app/utils/permissions";
+import AdminDashboard from "@/app/admin/dashboard/page";
 import type { Lead, Proposal, ProposalStatus } from "@/app/types";
 
 type TimeRangeFilter = "all" | "30d" | "month" | "quarter";
@@ -157,6 +158,7 @@ function getProposalValue(p: Proposal): number {
 export default function AnalyticalDashboardPage() {
   const { user } = useAuth();
   const adminView = canAccessAdminPortal(user?.role);
+  const [viewMode, setViewMode] = useState<"executive" | "sales">("executive");
 
   const [timeRange, setTimeRange] = useState<TimeRangeFilter>("all");
 
@@ -398,8 +400,42 @@ export default function AnalyticalDashboardPage() {
       .slice(0, 5);
   }, [leadStats.activeLeads]);
 
+  if (adminView && viewMode === "executive") {
+    return (
+      <div className="space-y-4 animate-fade-in">
+        <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-2xs">
+          <span className="text-xs font-medium text-slate-500">
+            Current view: <strong className="text-slate-800">Executive Overview</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => setViewMode("sales")}
+            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg shadow-2xs hover:bg-indigo-100 transition-colors"
+          >
+            Switch to Personal Sales View →
+          </button>
+        </div>
+        <AdminDashboard />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-[1440px] space-y-6 pb-12 animate-fade-in text-slate-900">
+      {adminView && (
+        <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-2xs">
+          <span className="text-xs font-medium text-slate-500">
+            Current view: <strong className="text-slate-800">Personal Sales View</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => setViewMode("executive")}
+            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg shadow-2xs hover:bg-indigo-100 transition-colors"
+          >
+            ← Switch to Executive Overview
+          </button>
+        </div>
+      )}
       {/* ── Header & Time Filter ── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>

@@ -1,0 +1,44 @@
+"use client";
+
+import React, { useState } from "react";
+import AdminUsersPage from "@/app/admin/users/page";
+import { RBACManager } from "@/app/components/admin/RBACManager";
+import { Users, ShieldCheck } from "lucide-react";
+
+export default function UsersManagementPage() {
+  const [activeTab, setActiveTab] = useState<"users" | "rbac">("users");
+
+  return (
+    <div className="space-y-5 animate-fade-in">
+      {/* Top View Selector */}
+      <div className="flex items-center justify-between border-b border-slate-200 bg-white p-3 px-4 rounded-xl shadow-2xs">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("users")}
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+              activeTab === "users"
+                ? "bg-indigo-600 text-white shadow-2xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <Users size={14} /> Team Accounts & Credentials
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("rbac")}
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+              activeTab === "rbac"
+                ? "bg-indigo-600 text-white shadow-2xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <ShieldCheck size={14} /> Database RBAC Matrix
+          </button>
+        </div>
+      </div>
+
+      {activeTab === "users" ? <AdminUsersPage /> : <RBACManager />}
+    </div>
+  );
+}
