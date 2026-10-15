@@ -18,6 +18,7 @@ import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { Lead, User } from "@/app/types";
+import { useRBAC } from "@/app/core/rbac/RBACContext";
 import { PIPELINE_LEAD_STATUSES, getLeadOutcome, getLeadStage } from "@/app/lib/leadStatus";
 
 const LEADS_PAGE_SIZE = 10;
@@ -117,7 +118,9 @@ function TimelineModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   );
 }
 
-export default function AdminLeadsPage() {
+export function SystemLeadsWorkspace() {
+  const { hasPermission } = useRBAC();
+  const canReassign = hasPermission("leads:reassign");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -288,10 +291,10 @@ export default function AdminLeadsPage() {
                     onChange={(e) => setTargetUser(e.target.value)}
                     className="h-10 w-full appearance-none rounded-md border border-slate-300 bg-white px-3 pr-10 text-xs text-slate-700 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                   >
-                    <option value="">— DISPATCH TO... —</option>
+                    <option value="">ΓÇö DISPATCH TO... ΓÇö</option>
                     {users.filter(u => u.role !== 'admin').map((u: User) => (
                       <option key={u._id} value={u._id}>
-                        {u.name} · {u.role.replace('_', ' ').toUpperCase()}
+                        {u.name} ┬╖ {u.role.replace('_', ' ').toUpperCase()}
                       </option>
                     ))}
                   </select>
@@ -477,7 +480,7 @@ export default function AdminLeadsPage() {
                       <td className="px-4 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
-                            href={`/admin/leads/${lead._id}`}
+                            href={`/leads/${lead._id}`}
                             className="rounded-md border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
                             title="View Full Lead Journey"
                           >
@@ -490,12 +493,15 @@ export default function AdminLeadsPage() {
                           >
                             <History size={15} />
                           </button>
-                          <button
-                            onClick={() => setAssigningLead(lead)}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
-                          >
-                            <ArrowRightLeft size={13} className="group-hover:rotate-180 transition-transform duration-500" /> Dispatch
-                          </button>
+                          {canReassign && (
+                            <button
+                              onClick={() => setAssigningLead(lead)}
+                              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                              title="Reassign lead to team member"
+                            >
+                              <ArrowRightLeft size={13} className="group-hover:rotate-180 transition-transform duration-500" /> Dispatch
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

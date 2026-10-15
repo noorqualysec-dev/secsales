@@ -139,8 +139,8 @@ export function ProposalWorkspace({
   const isOpen = outcome === "open";
   const currentLeadStage = getLeadStage(lead);
 
-  const proposalsHref = isAdmin ? "/admin/proposals" : "/proposals";
-  const leadWorkspaceHref = isAdmin ? `/admin/leads/${lead._id}` : `/leads/${lead._id}`;
+  const proposalsHref = "/proposals";
+  const leadWorkspaceHref = `/leads/${lead._id}`;
 
   const proposalValue = currentRevision?.value ?? proposal.value;
   const proposalCurrency = currentRevision?.currency ?? proposal.currency ?? "INR";

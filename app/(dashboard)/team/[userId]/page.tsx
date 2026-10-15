@@ -25,6 +25,7 @@ import {
   useAdminProposals,
   useAdminUsers,
 } from "@/app/hooks/useAdmin";
+import { useRBAC } from "@/app/core/rbac/RBACContext";
 import type { Lead, LeadStatusBucket, Proposal, ProposalStatus, User } from "@/app/types";
 import {
   computeAllUserStats,
@@ -37,7 +38,7 @@ import {
   getUserProposals,
   LEAD_STATUSES,
   PROPOSAL_STATUSES,
-} from "../performance";
+} from "@/app/lib/performance";
 
 type LeadFilter = "all" | LeadStatusBucket;
 type ProposalFilter = "all" | ProposalStatus;
@@ -102,6 +103,8 @@ function getLeadName(
 }
 
 export default function SalesRepProfilePage() {
+  const { hasPermission } = useRBAC();
+  const canDownloadReports = hasPermission("reports:download");
   const params = useParams<{ userId: string | string[] }>();
   const rawUserId = params.userId;
   const userId = Array.isArray(rawUserId) ? rawUserId[0] : rawUserId;
@@ -202,7 +205,7 @@ export default function SalesRepProfilePage() {
   const isCustomRangeInvalid =
     reportPeriod === "custom" &&
     (!reportFromMonth || !reportToMonth || reportFromMonth > reportToMonth);
-  const canExportProfile = user ? user.role !== "admin" : false;
+  const canExportProfile = canDownloadReports && user ? user.role !== "admin" : false;
 
   const buildReportPayload = () => {
     if (reportPeriod !== "custom") {
@@ -251,7 +254,7 @@ export default function SalesRepProfilePage() {
     return (
       <div className="space-y-4">
         <Link
-          href="/admin/team"
+          href="/team"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-indigo-600 transition-colors"
         >
           <ArrowLeft size={14} /> Back to Team Directory
@@ -269,7 +272,7 @@ export default function SalesRepProfilePage() {
       {/* Top Navigation */}
       <div className="flex items-center justify-between">
         <Link
-          href="/admin/team"
+          href="/team"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-indigo-600 transition-colors"
         >
           <ArrowLeft size={14} /> Back to Team Directory
@@ -547,7 +550,7 @@ export default function SalesRepProfilePage() {
                   return (
                     <tr key={lead._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="px-4 py-2.5">
-                        <Link href={`/admin/leads/${lead._id}`} className="font-semibold text-xs text-slate-900 hover:text-indigo-600 transition-colors">
+                        <Link href={`/leads/${lead._id}`} className="font-semibold text-xs text-slate-900 hover:text-indigo-600 transition-colors">
                           {lead.firstName} {lead.lastName}
                         </Link>
                         <p className="text-[11px] text-slate-500 mt-0.5">{lead.email}</p>
@@ -602,7 +605,7 @@ export default function SalesRepProfilePage() {
                 {filteredProposals.map((proposal) => (
                   <tr key={proposal._id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="px-4 py-2.5">
-                      <Link href={`/admin/proposals/${proposal._id}`} className="font-semibold text-xs text-slate-900 hover:text-indigo-600 transition-colors">
+                      <Link href={`/proposals/${proposal._id}`} className="font-semibold text-xs text-slate-900 hover:text-indigo-600 transition-colors">
                         {getLeadName(proposal.lead, leadsMap)}
                       </Link>
                       <p className="text-[11px] text-slate-500 mt-0.5">#{proposal._id.slice(-8).toUpperCase()}</p>

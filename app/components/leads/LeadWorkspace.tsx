@@ -670,9 +670,9 @@ export function LeadWorkspace({
   const currentStage = getLeadStage(lead);
   const normalizedStatus = getLeadBoardColumn(lead);
   const proposalWorkspaceHref = proposal
-    ? (isAdmin ? `/admin/proposals/${proposal._id}` : `/proposals/${proposal._id}`)
-    : (isAdmin ? "/admin/proposals" : "/proposals");
-  const leadsHref = isAdmin ? "/admin/leads" : "/leads";
+    ? `/proposals/${proposal._id}`
+    : "/proposals";
+  const leadsHref = "/leads";
 
   const activity = useMemo(() => {
     const items: ActivityItem[] = [];

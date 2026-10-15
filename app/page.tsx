@@ -9,12 +9,21 @@ import {
   PRIMARY_TOKEN_KEY,
   PRIMARY_USER_KEY,
   readStoredUser,
+  isSessionInactive,
+  markSessionExpired,
 } from "@/app/utils/session";
 
 export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
+    // If user has been inactive for > 10 minutes, redirect to login with expired notice
+    if (isSessionInactive()) {
+      markSessionExpired();
+      router.replace("/login?expired=true");
+      return;
+    }
+
     const token = localStorage.getItem(PRIMARY_TOKEN_KEY);
     const user = readStoredUser(localStorage.getItem(PRIMARY_USER_KEY));
 

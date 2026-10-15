@@ -28,7 +28,7 @@ import { useProposals } from "@/app/hooks/useProposals";
 import { useTasks, useMeetings } from "@/app/hooks/useProductivity";
 import { useAuth } from "@/app/hooks/useAuth";
 import { canAccessAdminPortal } from "@/app/utils/permissions";
-import AdminDashboard from "@/app/admin/dashboard/page";
+import { ExecutiveOverviewDashboard } from "@/app/components/dashboard/ExecutiveOverviewDashboard";
 import type { Lead, Proposal, ProposalStatus } from "@/app/types";
 
 type TimeRangeFilter = "all" | "30d" | "month" | "quarter";
@@ -415,7 +415,7 @@ export default function AnalyticalDashboardPage() {
             Switch to Personal Sales View →
           </button>
         </div>
-        <AdminDashboard />
+        <ExecutiveOverviewDashboard />
       </div>
     );
   }
@@ -1000,7 +1000,7 @@ export default function AnalyticalDashboardPage() {
                 {topActiveDeals.map((lead) => {
                   const dealVal = getLeadDealValue(lead);
                   const stageCfg = STAGE_CONFIG[lead.status] ?? STAGE_CONFIG["Lead Captured"];
-                  const leadUrl = adminView ? `/admin/leads/${lead._id}` : `/leads/${lead._id}`;
+                  const leadUrl = `/leads/${lead._id}`;
 
                   return (
                     <tr key={lead._id} className="hover:bg-slate-50/60 transition">

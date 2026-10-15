@@ -3,23 +3,27 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, AlertCircle } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/app/services/api";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { canAccessAdminPortal } from "@/app/utils/permissions";
 import {
-  ADMIN_TOKEN_KEY,
-  ADMIN_USER_KEY,
-  clearAdminSession,
-  clearPrimarySession,
-  getAuthenticatedHomeRoute,
-  persistAdminSession,
-  persistPrimarySession,
+  PRIMARY_AUTH_EVENT,
+  ADMIN_AUTH_EVENT,
   PRIMARY_TOKEN_KEY,
+  ADMIN_TOKEN_KEY,
   PRIMARY_USER_KEY,
+  ADMIN_USER_KEY,
+  getAuthenticatedHomeRoute,
+  persistSession,
+  clearAllSessions,
   readStoredUser,
+  isSessionInactive,
+  markSessionExpired,
+  consumeSessionExpiredMessage,
+  SESSION_EXPIRED_MESSAGE,
 } from "@/app/utils/session";
 
 export default function LoginPage() {
@@ -29,9 +33,33 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [sessionExpiredMessage, setSessionExpiredMessage] = useState<string | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
 
   useEffect(() => {
+    // Check if coming from an expired session redirect or pending message
+    const storedMsg = consumeSessionExpiredMessage();
+    let hasExpiredQuery = false;
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      hasExpiredQuery = params.get("expired") === "true" || params.get("reason") === "expired";
+    }
+
+    if (storedMsg || hasExpiredQuery) {
+      setSessionExpiredMessage(storedMsg || SESSION_EXPIRED_MESSAGE);
+      clearAllSessions(false);
+      setCheckingSession(false);
+      return;
+    }
+
+    // Check if the user was inactive for > 10 minutes
+    if (isSessionInactive()) {
+      markSessionExpired();
+      setSessionExpiredMessage(SESSION_EXPIRED_MESSAGE);
+      setCheckingSession(false);
+      return;
+    }
+
     const token =
       localStorage.getItem(PRIMARY_TOKEN_KEY) ??
       localStorage.getItem(ADMIN_TOKEN_KEY);
@@ -44,8 +72,7 @@ export default function LoginPage() {
       return;
     }
 
-    clearPrimarySession(false);
-    clearAdminSession(false);
+    clearAllSessions(false);
     const checkingTimeout = window.setTimeout(() => setCheckingSession(false), 0);
     return () => window.clearTimeout(checkingTimeout);
   }, [router]);
@@ -56,26 +83,46 @@ export default function LoginPage() {
       return response.data;
     },
     onSuccess: async (data) => {
-      const { token, ...userData } = data?.data ?? {};
-      const user = userData.user || userData;
-      
-      if (token && user) {
-        await queryClient.cancelQueries();
-        queryClient.clear();
-        persistPrimarySession(token, user, false);
-
-        if (canAccessAdminPortal(user.role)) {
-          persistAdminSession(token, user, false);
-        } else {
-          clearAdminSession(false);
-        }
-
-        window.dispatchEvent(new Event("auth-change"));
-        window.dispatchEvent(new Event("admin-auth-change"));
-      } else {
+      const responseData = data?.data;
+      if (!responseData) {
         setError("The sign-in response was incomplete. Please try again.");
         return;
       }
+
+      const {
+        accessToken,
+        refreshToken,
+        sessionId,
+        token: legacyToken,
+        ...userData
+      } = responseData;
+
+      const user = userData.user || userData;
+      const effectiveAccessToken = accessToken || legacyToken;
+
+      if (!effectiveAccessToken || !user?._id) {
+        setError("The sign-in response was incomplete. Please try again.");
+        return;
+      }
+
+      await queryClient.cancelQueries();
+      queryClient.clear();
+
+      // Use persistSession with access and refresh tokens
+      if (refreshToken) {
+        persistSession(effectiveAccessToken, refreshToken, user, false);
+      } else {
+        // Legacy fallback (shouldn't happen with new backend, but safe)
+        localStorage.setItem(PRIMARY_TOKEN_KEY, effectiveAccessToken);
+        localStorage.setItem(PRIMARY_USER_KEY, JSON.stringify(user));
+        if (canAccessAdminPortal(user.role)) {
+          localStorage.setItem(ADMIN_TOKEN_KEY, effectiveAccessToken);
+          localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
+        }
+      }
+
+      window.dispatchEvent(new Event(PRIMARY_AUTH_EVENT));
+      window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
 
       router.push("/dashboard");
     },
@@ -110,6 +157,19 @@ export default function LoginPage() {
         <h1 className="text-xl font-semibold text-slate-900">Welcome back</h1>
         <p className="text-[13px] text-slate-500 mt-1">Sign in to your SecSales workspace</p>
       </div>
+
+      {sessionExpiredMessage && (
+        <div
+          role="alert"
+          className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-800 flex items-start gap-2.5 shadow-sm"
+        >
+          <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+          <div className="flex-1">
+            <p className="font-semibold text-amber-900">Session Expired</p>
+            <p className="mt-0.5 text-amber-800 font-medium">Your session is expired, please login again</p>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div role="alert" className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] text-rose-700">

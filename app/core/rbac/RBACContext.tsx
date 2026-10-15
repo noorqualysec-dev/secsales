@@ -106,18 +106,18 @@ export function RBACProvider({
   children: React.ReactNode;
   user: User | null;
 }) {
-  const [matrix, setMatrix] = useState<RbacMatrix>(DEFAULT_RBAC_MATRIX);
+  const [matrix, setMatrix] = useState<RbacMatrix>({});
   const [isLoading, setIsLoading] = useState(false);
   const currentRole = user?.role ?? null;
 
   const fetchPermissions = useCallback(async () => {
-    if (!user) return;
+    if (!user || !currentRole) return;
     try {
       setIsLoading(true);
       const res = await api.get("/rbac/permissions");
       if (res.data?.success && res.data?.data) {
         const { matrix: fetchedMatrix, myPermissions } = res.data.data;
-        if (fetchedMatrix) {
+        if (fetchedMatrix && currentRole === "admin") {
           for (const r of Object.keys(fetchedMatrix)) {
             if (Array.isArray(fetchedMatrix[r]?.modules)) {
               if (!fetchedMatrix[r].modules.includes("activities")) fetchedMatrix[r].modules.push("activities");
@@ -125,19 +125,23 @@ export function RBACProvider({
               if (!fetchedMatrix[r].modules.includes("profile")) fetchedMatrix[r].modules.push("profile");
             }
           }
-          setMatrix((prev) => ({ ...prev, ...fetchedMatrix }));
+          setMatrix(fetchedMatrix);
         } else if (myPermissions && currentRole) {
           const modules = Array.from(
             new Set([...(myPermissions.modules || []), "activities", "dashboard", "profile"])
           );
-          setMatrix((prev) => ({
-            ...prev,
+          // Strictly store only the current user's role in local state
+          setMatrix({
             [currentRole]: { ...myPermissions, modules },
-          }));
+          });
         }
       }
     } catch {
-      // Gracefully fall back to local DEFAULT_RBAC_MATRIX if endpoint is unreachable
+      // Safe isolated fallback for current role only if network fails
+      const roleDefault = currentRole ? DEFAULT_RBAC_MATRIX[currentRole] : null;
+      if (roleDefault && currentRole) {
+        setMatrix({ [currentRole]: roleDefault });
+      }
     } finally {
       setIsLoading(false);
     }

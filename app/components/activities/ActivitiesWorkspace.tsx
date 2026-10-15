@@ -40,6 +40,7 @@ import {
   useUpdateTask,
 } from "@/app/hooks/useProductivity";
 import { canAccessAdminPortal } from "@/app/utils/permissions";
+import { useRBAC } from "@/app/core/rbac/RBACContext";
 import type {
   Lead,
   Meeting,
@@ -671,7 +672,8 @@ export function ActivitiesWorkspace({
   users?: User[];
   adminView?: boolean;
 }) {
-  const canAssign = adminView || canAccessAdminPortal(currentUser?.role);
+  const { hasPermission } = useRBAC();
+  const canAssign = adminView || hasPermission("activities:manage") || canAccessAdminPortal(currentUser?.role);
   const { data: adminUsersData } = useAdminUsers({ enabled: canAssign && users.length === 0 });
   const allUsers = useMemo(() => {
     if (users.length > 0) return users;
@@ -1211,9 +1213,7 @@ export function ActivitiesWorkspace({
                   : "";
 
               const leadLink = act.leadId
-                ? adminView
-                  ? `/admin/leads/${act.leadId}`
-                  : `/leads/${act.leadId}`
+                ? `/leads/${act.leadId}`
                 : null;
 
               const assigneeName =

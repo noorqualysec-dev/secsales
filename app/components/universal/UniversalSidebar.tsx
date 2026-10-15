@@ -35,9 +35,9 @@ export type NavItemConfig = {
 // Exact requested organization & labels with Activities:
 export const UNIVERSAL_NAV_ITEMS: NavItemConfig[] = [
   { id: "dashboard",  name: "Dashboard",   href: "/dashboard",  icon: LayoutDashboard },
-  { id: "activities", name: "Activities",  href: "/activities", icon: ListTodo },
   { id: "analytics",  name: "Analytics",   href: "/analytics",  icon: BarChart3 },
   { id: "teams",      name: "Teams",       href: "/team",       icon: Users2 },
+  { id: "activities", name: "Activities",  href: "/activities", icon: ListTodo },
   { id: "kanban",     name: "Lead Kanban", href: "/kanban",     icon: Kanban },
   { id: "leads",      name: "All Leads",   href: "/leads",      icon: Database },
   { id: "proposals",  name: "All Proposal", href: "/proposals", icon: FileCheck },

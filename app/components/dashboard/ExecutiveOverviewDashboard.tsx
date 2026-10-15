@@ -22,16 +22,18 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { PIPELINE_LEAD_STATUSES } from "@/app/lib/leadStatus";
-import { useAdminAuth } from "@/app/hooks/useAdminAuth";
+import { useAuth } from "@/app/hooks/useAuth";
+import { useRBAC } from "@/app/core/rbac/RBACContext";
 import { canManageUsers } from "@/app/utils/permissions";
 
-export default function AdminDashboard() {
-  const { user } = useAdminAuth(false);
+export function ExecutiveOverviewDashboard() {
+  const { user } = useAuth();
+  const { hasPermission, canAccessModule } = useRBAC();
   const { data: userData, isLoading: userLoading } = useAdminUsers();
   const { data: leadData, isLoading: leadLoading } = useAdminLeads();
   const { data: proposalData, isLoading: proposalLoading } = useAdminProposals();
   const { data: statsData, isLoading: statsLoading } = useAdminStats();
-  const showUserManagement = canManageUsers(user?.role);
+  const showUserManagement = hasPermission("users:manage") || canAccessModule("users") || canManageUsers(user?.role);
 
   const users = userData?.data ?? [];
   const leads = leadData?.data ?? [];
@@ -49,11 +51,33 @@ export default function AdminDashboard() {
       0
     );
 
+  const isLoading = userLoading || leadLoading || proposalLoading || statsLoading;
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 animate-pulse">
+        <div className="h-24 bg-slate-100 rounded-xl border border-slate-200 mb-5" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="h-20 bg-slate-100 rounded-lg border border-slate-200" />
+          ))}
+        </div>
+        <div className="h-48 bg-slate-100 rounded-xl border border-slate-200" />
+      </div>
+    );
+  }
+
+  const isManager = user?.role === "manager";
+  const dashboardTitle = isManager ? "Manager Dashboard" : "Admin Dashboard";
+  const dashboardSubtitle = isManager
+    ? "Team performance, pipeline throughput, and assigned sales rep coverage"
+    : "Comprehensive view of team performance, commercial pipelines, and system activity";
+
   const mainStats = [
-    { label: "Platform Users", value: users.length, icon: Users, color: "text-blue-600", bg: "bg-blue-50" },
-    { label: "Accessible leads", value: leads.length, icon: Database, color: "text-indigo-600", bg: "bg-indigo-50" },
-    { label: "Pipeline Proposals", value: proposals.length, icon: HandCoins, color: "text-amber-600", bg: "bg-amber-50" },
-    { label: "Accepted value (INR)", value: `₹${totalRevenue.toLocaleString("en-IN")}`, icon: TrendingUp, color: "text-emerald-600", bg: "bg-emerald-50" },
+    { label: "Active Team", value: users.filter((u) => u.isActive).length, icon: Users, color: "text-indigo-600", bg: "bg-indigo-50 border border-indigo-100" },
+    { label: "Tracked Leads", value: leads.length, icon: Database, color: "text-blue-600", bg: "bg-blue-50 border border-blue-100" },
+    { label: "Won Revenue", value: `₹${totalRevenue.toLocaleString("en-IN")}`, icon: HandCoins, color: "text-emerald-600", bg: "bg-emerald-50 border border-emerald-100" },
+    { label: "Active Proposals", value: proposals.length, icon: TrendingUp, color: "text-purple-600", bg: "bg-purple-50 border border-purple-100" },
   ];
 
   const pipelineStages = [
@@ -63,34 +87,18 @@ export default function AdminDashboard() {
     { name: PIPELINE_LEAD_STATUSES[3], color: "bg-amber-500", icon: HandCoins },
     { name: PIPELINE_LEAD_STATUSES[4], color: "bg-orange-500", icon: Clock },
   ];
+
   const closedOutcomes = [
-    { label: "Won", count: leads.filter((lead) => lead.outcome === "won").length, color: "text-emerald-700 bg-emerald-50" },
-    { label: "Lost", count: leads.filter((lead) => lead.outcome === "lost").length, color: "text-rose-700 bg-rose-50" },
-    { label: "Cancelled", count: leads.filter((lead) => lead.outcome === "cancelled").length, color: "text-slate-700 bg-slate-100" },
+    { label: "Won", count: leads.filter((lead) => lead.outcome === "won").length, color: "bg-emerald-50 text-emerald-700 border border-emerald-200" },
+    { label: "Lost", count: leads.filter((lead) => lead.outcome === "lost").length, color: "bg-rose-50 text-rose-700 border border-rose-200" },
+    { label: "Cancelled", count: leads.filter((lead) => lead.outcome === "cancelled").length, color: "bg-slate-100 text-slate-700 border border-slate-200" },
   ];
 
-  const recentUsers = [...users].slice(0, 5);
-
-  if (userLoading || leadLoading || proposalLoading || statsLoading) {
-    return (
-      <div className="space-y-5 animate-pulse text-slate-400">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-24 bg-slate-200 rounded-lg border border-slate-100" />
-          ))}
-        </div>
-        <div className="h-48 bg-slate-100 rounded-2xl border border-slate-200" />
-      </div>
-    );
-  }
-
-  const dashboardTitle = user?.role === "manager" ? "Manager Dashboard" : "Executive Dashboard";
-  const dashboardSubtitle = user?.role === "manager"
-    ? "Monitor your team's pipeline conversion, proposal status, and sales operations."
-    : "Monitor your organization's sales pipeline, proposal activity, and user governance.";
+  const recentUsers = users.slice(0, 5);
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-5 pb-8 animate-fade-in-up">
+      {/* Header Banner */}
       <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
@@ -113,9 +121,9 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {mainStats.map((stat) => (
           <div key={stat.label} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300">
-              <div className={`${stat.bg} flex h-9 w-9 shrink-0 items-center justify-center rounded-md`}>
-                <stat.icon size={16} className={stat.color} />
-              </div>
+            <div className={`${stat.bg} flex h-9 w-9 shrink-0 items-center justify-center rounded-md`}>
+              <stat.icon size={16} className={stat.color} />
+            </div>
             <div className="min-w-0">
               <p className="truncate text-xl font-semibold tabular-nums text-slate-900">{stat.value}</p>
               <p className="mt-0.5 text-xs font-medium text-slate-500">{stat.label}</p>
@@ -127,19 +135,21 @@ export default function AdminDashboard() {
       {/* Pipeline View */}
       <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex items-center justify-between">
-           <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <BarChart3 className="text-indigo-600" size={16} />
             <h2 className="text-sm font-semibold text-slate-900">Open pipeline</h2>
           </div>
-          <Link href="/admin/kanban" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800">Open board <ArrowRight size={13} /></Link>
+          <Link href="/kanban" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800">
+            Open board <ArrowRight size={13} />
+          </Link>
         </div>
 
         <div className="overflow-x-auto custom-scrollbar">
           <div className="flex min-w-[760px] items-stretch gap-2">
             {pipelineStages.map((stage, idx) => (
-               <Link 
+              <Link 
                 key={stage.name} 
-                href={`/admin/leads?status=${stage.name}`} 
+                href={`/leads?status=${stage.name}`} 
                 className="group relative flex-1 rounded-lg border border-slate-200 bg-slate-50 p-3 transition-colors hover:border-indigo-200 hover:bg-white"
               >
                 <div className="flex items-center justify-between mb-2">
@@ -177,24 +187,26 @@ export default function AdminDashboard() {
               <p className="mt-0.5 text-xs text-slate-500">Account access and user roles</p>
             </div>
             {showUserManagement && (
-              <Link href="/users" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800">View all <ArrowRight size={13} /></Link>
+              <Link href="/users" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800">
+                View all <ArrowRight size={13} />
+              </Link>
             )}
           </div>
           <div className="divide-y divide-slate-100">
-            {recentUsers.length > 0 ? recentUsers.map((user) => (
-              <div key={user._id} className="flex items-center justify-between px-4 py-3 transition-colors hover:bg-slate-50">
+            {recentUsers.length > 0 ? recentUsers.map((u) => (
+              <div key={u._id} className="flex items-center justify-between px-4 py-3 transition-colors hover:bg-slate-50">
                 <div className="flex items-center gap-3">
                   <div className="flex h-9 w-9 items-center justify-center rounded-md border border-indigo-100 bg-indigo-50 text-indigo-600">
-                    {user.role === "admin" ? <ShieldCheck size={16} /> : <UserPlus size={16} />}
+                    {u.role === "admin" ? <ShieldCheck size={16} /> : <UserPlus size={16} />}
                   </div>
                   <div>
-                    <h3 className="text-sm font-medium text-slate-900">{user.name}</h3>
-                    <p className="mt-0.5 text-xs capitalize text-slate-500">{user.role.replace("_", " ")}</p>
+                    <h3 className="text-sm font-medium text-slate-900">{u.name}</h3>
+                    <p className="mt-0.5 text-xs capitalize text-slate-500">{u.role.replace("_", " ")}</p>
                   </div>
                 </div>
-                <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium ${user.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${user.isActive ? "bg-emerald-500" : "bg-slate-400"}`} />
-                  {user.isActive ? "Active" : "Inactive"}
+                <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium ${u.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${u.isActive ? "bg-emerald-500" : "bg-slate-400"}`} />
+                  {u.isActive ? "Active" : "Inactive"}
                 </span>
               </div>
             )) : <p className="px-4 py-8 text-center text-xs text-slate-500">No platform users found.</p>}

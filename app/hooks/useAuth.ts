@@ -4,17 +4,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "@/app/types";
+import { api } from "@/app/services/api";
 import {
-  ADMIN_AUTH_EVENT,
-  ADMIN_TOKEN_KEY,
-  ADMIN_USER_KEY,
   PRIMARY_AUTH_EVENT,
+  ADMIN_AUTH_EVENT,
   PRIMARY_TOKEN_KEY,
   PRIMARY_USER_KEY,
-  clearAdminSession,
-  clearPrimarySession,
+  REFRESH_TOKEN_KEY,
+  ADMIN_TOKEN_KEY,
+  ADMIN_USER_KEY,
+  clearAllSessions,
+  getAccessToken,
+  getRefreshToken,
   readStoredUser,
+  isSessionInactive,
+  markSessionExpired,
 } from "@/app/utils/session";
+import { useInactivityTimer } from "@/app/hooks/useInactivityTimer";
 
 export function useAuth(automaticRedirect: boolean = true) {
   const router = useRouter();
@@ -24,10 +30,23 @@ export function useAuth(automaticRedirect: boolean = true) {
   const [loading, setLoading] = useState(true);
   const activeIdentity = useRef<string | null>(null);
 
+  // Active inactivity monitoring when authenticated
+  useInactivityTimer(Boolean(user && token));
+
   const checkAuth = useCallback(async () => {
-    const storedToken =
-      localStorage.getItem(PRIMARY_TOKEN_KEY) ||
-      localStorage.getItem(ADMIN_TOKEN_KEY);
+    // Check if session has timed out due to 10+ minutes of inactivity
+    if (isSessionInactive()) {
+      markSessionExpired();
+      if (automaticRedirect) {
+        router.replace("/login?expired=true");
+      }
+      setUser(null);
+      setToken(null);
+      setLoading(false);
+      return;
+    }
+
+    const storedToken = getAccessToken();
     const storedUser =
       readStoredUser(localStorage.getItem(PRIMARY_USER_KEY)) ||
       readStoredUser(localStorage.getItem(ADMIN_USER_KEY));
@@ -46,8 +65,7 @@ export function useAuth(automaticRedirect: boolean = true) {
 
     if (!storedToken || !storedUser) {
       if (storedToken || localStorage.getItem(PRIMARY_USER_KEY) || localStorage.getItem(ADMIN_USER_KEY)) {
-        clearPrimarySession(false);
-        clearAdminSession(false);
+        clearAllSessions(false);
       }
       if (automaticRedirect) {
         router.replace("/login");
@@ -76,7 +94,7 @@ export function useAuth(automaticRedirect: boolean = true) {
     const handleStorage = () => scheduleAuthCheck();
     window.addEventListener("storage", handleStorage);
     
-    // Also listen for a custom event we can trigger manually
+    // Also listen for custom auth events
     window.addEventListener(PRIMARY_AUTH_EVENT, handleStorage);
     window.addEventListener(ADMIN_AUTH_EVENT, handleStorage);
 
@@ -88,13 +106,18 @@ export function useAuth(automaticRedirect: boolean = true) {
     };
   }, [checkAuth]);
 
-  const logout = () => {
-    clearPrimarySession(false);
-    clearAdminSession(false);
-    queryClient.clear();
-    window.dispatchEvent(new Event(PRIMARY_AUTH_EVENT));
-    window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
-    router.replace("/login");
+  const logout = async () => {
+    try {
+      const refreshToken = getRefreshToken();
+      // Call backend logout to invalidate the session server-side
+      await api.post("/users/logout", { refreshToken }).catch(() => {});
+    } finally {
+      clearAllSessions(false);
+      queryClient.clear();
+      window.dispatchEvent(new Event(PRIMARY_AUTH_EVENT));
+      window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
+      router.replace("/login");
+    }
   };
 
   return { user, token, loading, logout, checkAuth };

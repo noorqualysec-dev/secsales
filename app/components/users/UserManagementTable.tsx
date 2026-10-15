@@ -4,21 +4,23 @@ import { useAdminUsers, useProvisionUser, useUpdateUserRole, useToggleUserStatus
 import {
   Users,
   ShieldCheck,
-  UserCog,
-  LockKeyhole,
-  LockKeyholeOpen,
   ChevronDown,
   Search,
   X,
   UserPlus,
+  LockKeyhole,
+  LockKeyholeOpen,
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import type { User } from "@/app/types";
-import { useAdminAuth } from "@/app/hooks/useAdminAuth";
-import { AddTeamMemberModal } from "@/app/components/admin/AddTeamMemberModal";
+import { useAuth } from "@/app/hooks/useAuth";
+import { useRBAC } from "@/app/core/rbac/RBACContext";
+import { AddTeamMemberModal } from "@/app/components/users/AddTeamMemberModal";
 
-export default function AdminUsersPage() {
-  const { user: currentAdminUser } = useAdminAuth(false);
+export function UserManagementTable() {
+  const { user: currentUser } = useAuth();
+  const { hasPermission } = useRBAC();
+  const canManageUsers = hasPermission("users:manage");
   const { data, isLoading } = useAdminUsers();
   const updateRole = useUpdateUserRole();
   const toggleStatus = useToggleUserStatus();
@@ -58,7 +60,7 @@ export default function AdminUsersPage() {
     });
   };
 
-  const handleProvisionUser = async (data: {
+  const handleProvisionUser = async (formData: {
     name: string;
     email: string;
     password: string;
@@ -66,7 +68,7 @@ export default function AdminUsersPage() {
   }) => {
     setProvisionError("");
     try {
-      await provisionUser.mutateAsync(data);
+      await provisionUser.mutateAsync(formData);
       setShowProvisionModal(false);
     } catch (error) {
       const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -99,18 +101,20 @@ export default function AdminUsersPage() {
             Control team credentials, portal role privileges, and authorization status.
           </p>
         </div>
-        <div>
-          <button
-            type="button"
-            onClick={() => {
-              setShowProvisionModal(true);
-              setProvisionError("");
-            }}
-            className="inline-flex h-9 items-center gap-2 rounded-md bg-indigo-600 px-3.5 text-xs font-medium text-white hover:bg-indigo-700 transition-colors shadow-2xs"
-          >
-            <UserPlus size={15} /> Add team member
-          </button>
-        </div>
+        {canManageUsers && (
+          <div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowProvisionModal(true);
+                setProvisionError("");
+              }}
+              className="inline-flex h-9 items-center gap-2 rounded-md bg-indigo-600 px-3.5 text-xs font-medium text-white hover:bg-indigo-700 transition-colors shadow-2xs"
+            >
+              <UserPlus size={15} /> Add team member
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Filter Toolbar */}
@@ -166,35 +170,35 @@ export default function AdminUsersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredUsers.map((user: User) => {
-                const isUpdating = updatingId === user._id;
-                const isSelf = currentAdminUser?._id === user._id;
+              {filteredUsers.map((u: User) => {
+                const isUpdating = updatingId === u._id;
+                const isSelf = currentUser?._id === u._id;
 
                 return (
-                  <tr key={user._id} className="hover:bg-slate-50/80 transition-colors group">
+                  <tr key={u._id} className="hover:bg-slate-50/80 transition-colors group">
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
                         <div
                           className={`w-9 h-9 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0 ${
-                            user.role === "admin"
+                            u.role === "admin"
                               ? "bg-indigo-50 border border-indigo-100 text-indigo-700"
-                              : user.role === "manager"
+                              : u.role === "manager"
                               ? "bg-purple-50 border border-purple-100 text-purple-700"
                               : "bg-slate-100 border border-slate-200 text-slate-600"
                           }`}
                         >
-                          {user.name.charAt(0).toUpperCase()}
+                          {u.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-slate-900 truncate flex items-center gap-2">
-                            {user.name}
+                            {u.name}
                             {isSelf && (
                               <span className="text-[10px] font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-100">
                                 You
                               </span>
                             )}
                           </p>
-                          <p className="text-[11px] text-slate-500 truncate mt-0.5">{user.email}</p>
+                          <p className="text-[11px] text-slate-500 truncate mt-0.5">{u.email}</p>
                         </div>
                       </div>
                     </td>
@@ -202,9 +206,9 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3.5">
                       <div className="relative inline-block w-44">
                         <select
-                          disabled={isUpdating || (isSelf && user.role === "admin")}
-                          value={user.role}
-                          onChange={(e) => handleRoleChange(user._id, e.target.value)}
+                          disabled={!canManageUsers || isUpdating || (isSelf && u.role === "admin")}
+                          value={u.role}
+                          onChange={(e) => handleRoleChange(u._id, e.target.value)}
                           className="w-full appearance-none bg-white hover:bg-slate-50 border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50 pr-8 transition-colors"
                         >
                           <option value="sales_rep">Sales Representative</option>
@@ -218,32 +222,32 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3.5">
                       <span
                         className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                          user.isActive
+                          u.isActive
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : "bg-rose-50 text-rose-700 border-rose-200"
                         }`}
                       >
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
-                            user.isActive ? "bg-emerald-500" : "bg-rose-500"
+                            u.isActive ? "bg-emerald-500" : "bg-rose-500"
                           }`}
                         />
-                        {user.isActive ? "Authorized" : "Revoked"}
+                        {u.isActive ? "Authorized" : "Revoked"}
                       </span>
                     </td>
 
                     <td className="px-4 py-3.5 text-right">
                       <button
-                        disabled={isUpdating || isSelf}
-                        onClick={() => handleToggleStatus(user._id)}
+                        disabled={!canManageUsers || isUpdating || isSelf}
+                        onClick={() => handleToggleStatus(u._id)}
                         className={`inline-flex items-center gap-1.5 font-medium text-xs px-2.5 py-1.5 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                          user.isActive
+                          u.isActive
                             ? "bg-white text-rose-700 border border-rose-200 hover:bg-rose-50"
                             : "bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50"
                         }`}
-                        title={isSelf ? "You cannot revoke your own access" : user.isActive ? "Revoke account access" : "Restore account access"}
+                        title={!canManageUsers ? "User management privileges required" : isSelf ? "You cannot revoke your own access" : u.isActive ? "Revoke account access" : "Restore account access"}
                       >
-                        {user.isActive ? (
+                        {u.isActive ? (
                           <>
                             <LockKeyhole size={13} /> Revoke Access
                           </>

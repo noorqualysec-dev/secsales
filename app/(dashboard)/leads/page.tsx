@@ -20,7 +20,7 @@ import {
   formToApiPayload,
 } from "@/app/components/leads/LeadModal";
 import { useAuth } from "@/app/hooks/useAuth";
-import AdminLeadsPage from "@/app/admin/leads/page";
+import { SystemLeadsWorkspace } from "@/app/components/leads/SystemLeadsWorkspace";
 
 
 
@@ -533,7 +533,7 @@ export default function LeadsPage() {
             Switch to Personal Pipeline View →
           </button>
         </div>
-        <AdminLeadsPage />
+        <SystemLeadsWorkspace />
       </div>
     );
   }
