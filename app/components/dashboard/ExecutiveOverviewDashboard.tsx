@@ -1,18 +1,18 @@
 "use client";
 
-import { 
-  useAdminUsers, 
-  useAdminLeads, 
+import {
+  useAdminUsers,
+  useAdminLeads,
   useAdminProposals,
-  useAdminStats 
+  useAdminStats
 } from "@/app/hooks/useAdmin";
-import { 
-  Users, 
-  Database, 
-  HandCoins, 
-  TrendingUp, 
-  Activity, 
-  Clock, 
+import {
+  Users,
+  Database,
+  HandCoins,
+  TrendingUp,
+  Activity,
+  Clock,
   ChevronRight,
   ShieldCheck,
   UserPlus,
@@ -74,7 +74,7 @@ export function ExecutiveOverviewDashboard() {
     : "Comprehensive view of team performance, commercial pipelines, and system activity";
 
   const mainStats = [
-    { label: "Active Team", value: users.filter((u) => u.isActive).length, icon: Users, color: "text-indigo-600", bg: "bg-indigo-50 border border-indigo-100" },
+    { label: "Active Team", value: users.filter((u) => u.isActive).length, icon: Users, color: "text-primary", bg: "bg-primary-light border border-primary/20" },
     { label: "Tracked Leads", value: leads.length, icon: Database, color: "text-blue-600", bg: "bg-blue-50 border border-blue-100" },
     { label: "Won Revenue", value: `₹${totalRevenue.toLocaleString("en-IN")}`, icon: HandCoins, color: "text-emerald-600", bg: "bg-emerald-50 border border-emerald-100" },
     { label: "Active Proposals", value: proposals.length, icon: TrendingUp, color: "text-purple-600", bg: "bg-purple-50 border border-purple-100" },
@@ -83,7 +83,7 @@ export function ExecutiveOverviewDashboard() {
   const pipelineStages = [
     { name: PIPELINE_LEAD_STATUSES[0], color: "bg-slate-500", icon: Target },
     { name: PIPELINE_LEAD_STATUSES[1], color: "bg-blue-500", icon: Activity },
-    { name: PIPELINE_LEAD_STATUSES[2], color: "bg-indigo-500", icon: ShieldCheck },
+    { name: PIPELINE_LEAD_STATUSES[2], color: "bg-primary", icon: ShieldCheck },
     { name: PIPELINE_LEAD_STATUSES[3], color: "bg-amber-500", icon: HandCoins },
     { name: PIPELINE_LEAD_STATUSES[4], color: "bg-orange-500", icon: Clock },
   ];
@@ -101,7 +101,7 @@ export function ExecutiveOverviewDashboard() {
       {/* Header Banner */}
       <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
             <ShieldCheck size={13} /> Management workspace
           </p>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">{dashboardTitle}</h1>
@@ -111,7 +111,7 @@ export function ExecutiveOverviewDashboard() {
           <Link href="/analytics" className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
             <BarChart3 size={14} /> View analytics
           </Link>
-          <Link href="/leads" className="inline-flex min-h-9 items-center gap-2 rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700 transition-colors shadow-2xs">
+          <Link href="/leads" className="inline-flex min-h-9 items-center gap-2 rounded-md bg-primary px-3 py-2 text-xs font-medium text-white hover:bg-primary-hover transition-colors shadow-2xs">
             <Database size={14} /> Manage leads
           </Link>
         </div>
@@ -136,10 +136,10 @@ export function ExecutiveOverviewDashboard() {
       <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <BarChart3 className="text-indigo-600" size={16} />
+            <BarChart3 className="text-primary" size={16} />
             <h2 className="text-sm font-semibold text-slate-900">Open pipeline</h2>
           </div>
-          <Link href="/kanban" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800">
+          <Link href="/kanban" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-hover">
             Open board <ArrowRight size={13} />
           </Link>
         </div>
@@ -147,10 +147,10 @@ export function ExecutiveOverviewDashboard() {
         <div className="overflow-x-auto custom-scrollbar">
           <div className="flex min-w-[760px] items-stretch gap-2">
             {pipelineStages.map((stage, idx) => (
-              <Link 
-                key={stage.name} 
-                href={`/leads?status=${stage.name}`} 
-                className="group relative flex-1 rounded-lg border border-slate-200 bg-slate-50 p-3 transition-colors hover:border-indigo-200 hover:bg-white"
+              <Link
+                key={stage.name}
+                href={`/leads?status=${stage.name}`}
+                className="group relative flex-1 rounded-lg border border-slate-200 bg-slate-50 p-3 transition-colors hover:border-primary/30 hover:bg-white"
               >
                 <div className="flex items-center justify-between mb-2">
                   <div className={`${stage.color} rounded-md p-1.5 text-white`}>
@@ -158,10 +158,10 @@ export function ExecutiveOverviewDashboard() {
                   </div>
                   <span className="text-lg font-semibold tabular-nums text-slate-900">{stats[stage.name] || 0}</span>
                 </div>
-                <p className="text-xs font-medium text-slate-600 group-hover:text-indigo-700">{stage.name}</p>
+                <p className="text-xs font-medium text-slate-600 group-hover:text-primary">{stage.name}</p>
                 {idx < pipelineStages.length - 1 && (
-                  <div className="absolute top-1/2 -right-3 transform -translate-y-1/2 text-slate-200 group-hover:text-indigo-400 transition-colors z-20">
-                    <ArrowRight size={14} />
+                  <div className="absolute top-1/2 -right-3 transform -translate-y-1/2 text-slate-200 group-hover:text-primary/60 transition-colors z-20">
+                    {/* <ArrowRight size={14} /> */}
                   </div>
                 )}
               </Link>
@@ -187,7 +187,7 @@ export function ExecutiveOverviewDashboard() {
               <p className="mt-0.5 text-xs text-slate-500">Account access and user roles</p>
             </div>
             {showUserManagement && (
-              <Link href="/users" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800">
+              <Link href="/users" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-hover">
                 View all <ArrowRight size={13} />
               </Link>
             )}
@@ -196,7 +196,7 @@ export function ExecutiveOverviewDashboard() {
             {recentUsers.length > 0 ? recentUsers.map((u) => (
               <div key={u._id} className="flex items-center justify-between px-4 py-3 transition-colors hover:bg-slate-50">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-md border border-indigo-100 bg-indigo-50 text-indigo-600">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-md border border-primary/20 bg-primary-light text-primary">
                     {u.role === "admin" ? <ShieldCheck size={16} /> : <UserPlus size={16} />}
                   </div>
                   <div>
@@ -217,7 +217,7 @@ export function ExecutiveOverviewDashboard() {
         <section className="rounded-lg border border-slate-200 bg-white p-4">
           <div className="mb-3">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <ShieldCheck size={16} className="text-indigo-600" /> Quick actions
+              <ShieldCheck size={16} className="text-primary" /> Quick actions
             </h3>
             <p className="mt-1 text-xs text-slate-500">Common management tasks</p>
           </div>
@@ -231,11 +231,11 @@ export function ExecutiveOverviewDashboard() {
             ]
               .filter((link) => !link.requiresAdmin || showUserManagement)
               .map((link) => (
-              <Link key={link.label} href={link.href} className="flex min-h-10 items-center justify-between rounded-md border border-slate-200 px-3 py-2.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/50 group/btn">
-                <span className="flex items-center gap-2.5 text-xs font-medium text-slate-700"><link.icon size={14} className="text-indigo-600" /> {link.label}</span>
-                <ChevronRight size={14} className="text-slate-400 group-hover/btn:text-indigo-600 transition-colors" />
-              </Link>
-            ))}
+                <Link key={link.label} href={link.href} className="flex min-h-10 items-center justify-between rounded-md border border-slate-200 px-3 py-2.5 transition-colors hover:border-primary/30 hover:bg-primary-light/50 group/btn">
+                  <span className="flex items-center gap-2.5 text-xs font-medium text-slate-700"><link.icon size={14} className="text-primary" /> {link.label}</span>
+                  <ChevronRight size={14} className="text-slate-400 group-hover/btn:text-primary transition-colors" />
+                </Link>
+              ))}
           </div>
         </section>
       </div>

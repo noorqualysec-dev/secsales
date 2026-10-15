@@ -92,8 +92,8 @@ function ConfirmDialog({
       Icon: AlertTriangle,
     },
     primary: {
-      btn: "bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20",
-      iconBg: "bg-indigo-50 text-indigo-600 border-indigo-100",
+      btn: "bg-primary hover:bg-primary-hover text-white shadow-primary/20",
+      iconBg: "bg-primary-light text-primary border-primary/20",
       Icon: HelpCircle,
     },
   }[variant];

@@ -50,7 +50,7 @@ export default function ProposalDetailsPage() {
         </p>
         <Link
           href="/proposals"
-          className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 hover:underline"
+          className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
         >
           <ArrowLeft size={13} /> Return to proposals
         </Link>

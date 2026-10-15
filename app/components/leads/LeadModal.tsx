@@ -329,7 +329,7 @@ export function LeadModal({
   const sectionHeaderCls = "mb-5 flex items-start gap-3 border-b border-slate-100 px-5 pb-4 pt-5 sm:px-6";
   const sectionBodyCls = "px-5 pb-5 sm:px-6 sm:pb-6";
   const inputCls =
-    "w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100";
+    "w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
   const labelCls = "text-xs font-medium text-slate-700 mb-1.5 block";
   const scrollToSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -422,7 +422,7 @@ export function LeadModal({
       <div className="flex h-dvh w-full flex-col overflow-hidden bg-white">
         <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-8">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-primary">
               <Users size={14} /> Lead workspace
             </div>
             <h2
@@ -461,14 +461,14 @@ export function LeadModal({
                     aria-current={activeSection === section.id ? "location" : undefined}
                     className={`inline-flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
                       activeSection === section.id
-                        ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                        ? "border-primary/25 bg-primary-light text-primary"
                         : "border-transparent text-slate-500 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-800"
                     }`}
                   >
                     <span
                       className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold ${
                         activeSection === section.id
-                          ? "bg-indigo-600 text-white"
+                          ? "bg-primary text-white"
                           : "border border-slate-300 bg-white text-slate-500"
                       }`}
                     >
@@ -483,7 +483,7 @@ export function LeadModal({
           <div className="mx-auto flex max-w-5xl flex-col gap-5 px-5 py-6 sm:px-8 sm:py-8">
             <div id="lead-contact" className={`order-1 ${sectionCardCls}`}>
               <div className={sectionHeaderCls}>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary">
                   <Users size={16} />
                 </span>
                 <div>
@@ -763,8 +763,8 @@ export function LeadModal({
                     </select>
                   ) : (
                     <div className="flex h-[42px] items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700">
-                      <span className="h-2 w-2 rounded-full bg-indigo-500" />
-                      <span className="rounded bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                      <span className="h-2 w-2 rounded-full bg-primary" />
+                      <span className="rounded bg-primary-light px-2 py-0.5 text-xs font-medium text-primary">
                         Lead Captured
                       </span>
                     </div>
@@ -779,8 +779,8 @@ export function LeadModal({
                         onClick={() => setForm((f) => ({ ...f, outcome: "open", lostReason: "" }))}
                         className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
                           form.outcome === "open"
-                            ? "border-indigo-300 bg-indigo-50 text-indigo-700 shadow-sm"
-                            : "border-slate-300 bg-white text-slate-600 hover:border-indigo-300 hover:bg-slate-50"
+                            ? "border-primary/30 bg-primary-light text-primary shadow-sm"
+                            : "border-slate-300 bg-white text-slate-600 hover:border-primary/30 hover:bg-slate-50"
                         }`}
                       >
                         Keep Open
@@ -885,7 +885,7 @@ export function LeadModal({
               <div className={`${sectionHeaderCls} flex-col sm:flex-row sm:items-center sm:justify-between`}>
                 <div>
                   <h3 className={sectionLabelCls}>
-                    <UserPlus2 size={15} className="text-indigo-600" /> Company stakeholders
+                    <UserPlus2 size={15} className="text-primary" /> Company stakeholders
                   </h3>
                   <p className="mt-1 text-xs text-slate-500">
                     Add relevant contacts at this account for future follow-up.
@@ -896,7 +896,7 @@ export function LeadModal({
                   onClick={() =>
                     setForm((f) => ({ ...f, contacts: [...f.contacts, emptyCompanyContact()] }))
                   }
-                  className="inline-flex items-center justify-center gap-2 rounded-md border border-indigo-200 bg-white px-3 py-2 text-xs font-medium text-indigo-700 transition hover:bg-indigo-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-md border border-primary/25 bg-white px-3 py-2 text-xs font-medium text-primary transition hover:bg-primary-light"
                 >
                   <Plus size={14} /> Add stakeholder
                 </button>
@@ -1073,7 +1073,7 @@ export function LeadModal({
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex min-w-36 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+                className="inline-flex min-w-36 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:opacity-50"
               >
                 {isSaving ? "Saving..." : isEditing ? "Save changes" : "Create lead"}
               </button>

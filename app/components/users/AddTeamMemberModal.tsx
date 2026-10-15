@@ -119,7 +119,7 @@ export function AddTeamMemberModal({
   };
 
   const inputClass =
-    "w-full bg-slate-50/70 border border-slate-200/90 rounded-xl px-4 py-3 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all outline-none";
+    "w-full bg-slate-50/70 border border-slate-200/90 rounded-xl px-4 py-3 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none";
 
   return (
     <UniversalModal
@@ -144,7 +144,7 @@ export function AddTeamMemberModal({
             type="submit"
             form="add-team-member-form"
             disabled={isPending || !name.trim() || !email.trim() || password.length < 6}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 shadow-md shadow-indigo-600/20 hover:shadow-lg hover:shadow-indigo-600/30 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-6 py-2.5 text-xs font-bold text-white transition hover:bg-primary-hover disabled:opacity-50 shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 cursor-pointer"
           >
             {isPending ? "Creating Account..." : "Create Account"}
           </button>
@@ -226,7 +226,7 @@ export function AddTeamMemberModal({
               <button
                 type="button"
                 onClick={handleGeneratePassword}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition-colors shrink-0 shadow-2xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-primary/20 bg-primary-light px-3.5 py-2.5 text-xs font-bold text-primary hover:bg-primary/10 transition-colors shrink-0 shadow-2xs cursor-pointer"
               >
                 <Sparkles size={13} />
                 Generate
@@ -254,7 +254,7 @@ export function AddTeamMemberModal({
                     }}
                     className={`relative flex flex-col text-left p-4 rounded-2xl border transition-all cursor-pointer ${
                       isSelected
-                        ? "border-indigo-600 bg-indigo-50/60 shadow-xs ring-2 ring-indigo-500/25"
+                        ? "border-primary bg-primary-light/60 shadow-xs ring-2 ring-primary/20"
                         : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/80 hover:-translate-y-0.5 shadow-2xs"
                     }`}
                   >
@@ -262,14 +262,14 @@ export function AddTeamMemberModal({
                       <div
                         className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-2xs ${
                           isSelected
-                            ? "bg-indigo-600 text-white"
+                            ? "bg-primary text-white"
                             : "bg-slate-100 text-slate-600"
                         }`}
                       >
                         <Icon size={15} />
                       </div>
                       {isSelected ? (
-                        <div className="w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                        <div className="w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center shadow-xs">
                           <Check size={10} strokeWidth={3} />
                         </div>
                       ) : (
@@ -280,7 +280,7 @@ export function AddTeamMemberModal({
                     </div>
                     <p
                       className={`text-xs font-bold ${
-                        isSelected ? "text-indigo-950" : "text-slate-900"
+                        isSelected ? "text-primary" : "text-slate-900"
                       }`}
                     >
                       {r.title}

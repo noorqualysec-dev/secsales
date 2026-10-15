@@ -104,7 +104,7 @@ export function ProposalDecisionModal({
   }
 
   const inputClass =
-    "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all outline-none resize-y";
+    "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-primary/20 focus:border-primary transition-all outline-none resize-y";
 
   const modalTitles: Record<ProposalActionType, string> = {
     send: "Send Proposal to Customer",

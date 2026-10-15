@@ -26,6 +26,7 @@ import {
   UniversalModalGrid,
   UniversalModalField,
 } from "@/app/core/modal/UniversalModal";
+import { Button, Badge, StatCard, Tabs } from "@/app/components/ui";
 import { useAdminUsers } from "@/app/hooks/useAdmin";
 import { useGoogleIntegration } from "@/app/hooks/useGoogleIntegration";
 import { useLeads } from "@/app/hooks/useLeads";
@@ -120,7 +121,7 @@ const TASK_PRIORITIES: TaskPriority[] = ["Low", "Medium", "High"];
 const statusColorClasses: Record<string, string> = {
   Pending: "bg-slate-100 text-slate-700 border-slate-200",
   Scheduled: "bg-blue-50 text-blue-700 border-blue-200",
-  "In Progress": "bg-indigo-50 text-indigo-700 border-indigo-200",
+  "In Progress": "bg-primary-light text-primary border-primary/20",
   Completed: "bg-emerald-50 text-emerald-700 border-emerald-200",
   "Waiting on someone": "bg-amber-50 text-amber-700 border-amber-200",
   "On Hold": "bg-yellow-50 text-yellow-800 border-yellow-200",
@@ -264,7 +265,7 @@ function ActivityModal({
   };
 
   const inputClass =
-    "w-full bg-slate-50/70 border border-slate-200/90 rounded-xl px-4 py-3 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all outline-none";
+    "w-full bg-slate-50/70 border border-slate-200/90 rounded-xl px-4 py-3 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none";
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -360,7 +361,7 @@ function ActivityModal({
             type="submit"
             form="activity-modal-form"
             disabled={isSaving || !subject.trim()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 shadow-md shadow-indigo-600/20 hover:shadow-lg hover:shadow-indigo-600/30 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-6 py-2.5 text-xs font-bold text-white transition hover:bg-primary-hover active:bg-primary-hover disabled:opacity-50 shadow-md shadow-primary/20 hover:shadow-lg cursor-pointer"
           >
             {isSaving
               ? "Saving..."
@@ -391,7 +392,7 @@ function ActivityModal({
                   onClick={() => setKind(item.type)}
                   className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
                     active
-                      ? "bg-white text-indigo-700 shadow-xs"
+                      ? "bg-white text-primary shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -553,13 +554,13 @@ function ActivityModal({
                     ? googleConnected
                       ? "border-emerald-200 bg-emerald-50/30"
                       : "border-amber-200 bg-amber-50/40"
-                    : "border-indigo-100 bg-indigo-50/50"
+                    : "border-primary/20 bg-primary-light/50"
                 }`}
               >
                 <label className="flex items-start gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                     checked={createGoogleMeet}
                     onChange={(e) => setCreateGoogleMeet(e.target.checked)}
                   />
@@ -606,7 +607,7 @@ function ActivityModal({
                           type="button"
                           onClick={() => connectGoogle(true)}
                           disabled={isConnectingGoogle || googleLoading}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-primary-hover transition disabled:opacity-50"
                         >
                           <Video size={13} />
                           {isConnectingGoogle ? "Opening Google..." : "Connect Google"}
@@ -637,7 +638,7 @@ function ActivityModal({
           {/* Full-width Description */}
           <UniversalModalField label="Description" caption="optional" colSpan="full">
             <textarea
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all min-h-20 resize-y outline-none"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all min-h-20 resize-y outline-none"
               maxLength={2000}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -1000,7 +1001,7 @@ export function ActivitiesWorkspace({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight text-slate-900">
-            <ClipboardList className="text-indigo-600" size={22} />
+            <ClipboardList className="text-primary" size={22} />
             Activities
           </h1>
           <p className="mt-1 text-xs text-slate-500">
@@ -1008,119 +1009,73 @@ export function ActivitiesWorkspace({
           </p>
         </div>
 
-        <button
+        <Button
           onClick={() => {
             setModalError("");
             setEditingActivity(null);
             setModalOpen(true);
           }}
-          className="inline-flex items-center gap-2 self-start rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 shadow-sm"
+          leftIcon={<Plus size={16} />}
         >
-          <Plus size={16} />
           Create Activity
-        </button>
+        </Button>
       </div>
 
       {/* Metrics Row */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-indigo-50 p-2.5 text-indigo-600">
-              <ClipboardList size={18} />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase text-slate-400">Total</p>
-              <p className="text-xl font-bold tabular-nums text-slate-900">{metrics.total}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-600">
-              <CheckCircle2 size={18} />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase text-slate-400">Tasks</p>
-              <p className="text-xl font-bold tabular-nums text-slate-900">{metrics.taskCount}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-violet-50 p-2.5 text-violet-600">
-              <Phone size={18} />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase text-slate-400">Calls</p>
-              <p className="text-xl font-bold tabular-nums text-slate-900">{metrics.callCount}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600">
-              <CalendarDays size={18} />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase text-slate-400">Meetings</p>
-              <p className="text-xl font-bold tabular-nums text-slate-900">{metrics.meetingCount}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-teal-50 p-2.5 text-teal-600">
-              <Check size={18} />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase text-slate-400">Completed</p>
-              <p className="text-xl font-bold tabular-nums text-slate-900">{metrics.completedCount}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-rose-100 bg-rose-50/30 p-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-rose-100 p-2.5 text-rose-600">
-              <AlertCircle size={18} />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase text-rose-500">Overdue</p>
-              <p className="text-xl font-bold tabular-nums text-rose-700">{metrics.overdueCount}</p>
-            </div>
-          </div>
-        </div>
+        <StatCard
+          title="Total"
+          value={metrics.total}
+          icon={<ClipboardList size={18} />}
+          color="primary"
+        />
+        <StatCard
+          title="Tasks"
+          value={metrics.taskCount}
+          icon={<CheckCircle2 size={18} />}
+          color="emerald"
+        />
+        <StatCard
+          title="Calls"
+          value={metrics.callCount}
+          icon={<Phone size={18} />}
+          color="primary"
+        />
+        <StatCard
+          title="Meetings"
+          value={metrics.meetingCount}
+          icon={<CalendarDays size={18} />}
+          color="sky"
+        />
+        <StatCard
+          title="Completed"
+          value={metrics.completedCount}
+          icon={<Check size={18} />}
+          color="emerald"
+        />
+        <StatCard
+          title="Overdue"
+          value={metrics.overdueCount}
+          icon={<AlertCircle size={18} />}
+          color="rose"
+        />
       </div>
 
       {/* Filter and Tab Bar */}
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs">
         {/* Type Tabs */}
-        <div className="flex rounded-xl bg-slate-100 p-1">
-          {(
-            [
-              { id: "all", label: "All Activities" },
-              { id: "task", label: "Tasks" },
-              { id: "call", label: "Calls" },
-              { id: "meeting", label: "Meetings" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                activeTab === tab.id
-                  ? "bg-white text-indigo-700 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          variant="contained"
+          size="sm"
+          activeTab={activeTab}
+          onChange={(id) => setActiveTab(id as any)}
+          tabs={[
+            { id: "all", label: "All Activities", count: metrics.total },
+            { id: "task", label: "Tasks", count: metrics.taskCount },
+            { id: "call", label: "Calls", count: metrics.callCount },
+            { id: "meeting", label: "Meetings", count: metrics.meetingCount },
+          ]}
+        />
 
         {/* Search & Status Filter */}
         <div className="flex flex-wrap items-center gap-2">
@@ -1130,7 +1085,7 @@ export function ActivitiesWorkspace({
               placeholder="Search activities..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-9 w-44 rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs font-medium text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-indigo-100 sm:w-56"
+              className="h-9 w-44 rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs font-medium text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 sm:w-56"
             />
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           </div>
@@ -1172,7 +1127,7 @@ export function ActivitiesWorkspace({
       <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
         {isLoading ? (
           <div className="p-12 text-center text-xs text-slate-500">
-            <CircleDashed className="mx-auto mb-2 animate-spin text-indigo-600" size={24} />
+            <CircleDashed className="mx-auto mb-2 animate-spin text-primary" size={24} />
             Loading activities...
           </div>
         ) : filteredActivities.length === 0 ? (
@@ -1182,16 +1137,18 @@ export function ActivitiesWorkspace({
             <p className="mt-1 text-xs text-slate-500">
               Create a task, call, or meeting to get started.
             </p>
-            <button
+            <Button
               onClick={() => {
                 setModalError("");
                 setEditingActivity(null);
                 setModalOpen(true);
               }}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition"
+              className="mt-4"
+              size="sm"
+              leftIcon={<Plus size={14} />}
             >
-              <Plus size={14} /> Create Activity
-            </button>
+              Create Activity
+            </Button>
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -1271,22 +1228,16 @@ export function ActivitiesWorkspace({
                     {/* Details */}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`text-[9px] font-black uppercase tracking-wider rounded-md px-1.5 py-0.5 ${
-                            act.kind === "task"
-                              ? "bg-emerald-100/70 text-emerald-800"
-                              : act.kind === "call"
-                              ? "bg-violet-100/70 text-violet-800"
-                              : "bg-blue-100/70 text-blue-800"
-                          }`}
+                        <Badge
+                          variant={act.kind === "task" ? "success" : act.kind === "call" ? "purple" : "info"}
+                          size="sm"
                         >
                           {act.kind}
-                        </span>
+                        </Badge>
                         {isOverdue && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-rose-100 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-rose-700">
-                            <AlertCircle size={10} />
+                          <Badge variant="danger" size="sm" dot>
                             Overdue
-                          </span>
+                          </Badge>
                         )}
                         <h3
                           className={`text-xs font-bold leading-snug truncate ${
@@ -1312,7 +1263,7 @@ export function ActivitiesWorkspace({
                         {leadLink && act.leadName && (
                           <Link
                             href={leadLink}
-                            className="flex items-center gap-1 text-indigo-600 hover:text-indigo-800 hover:underline"
+                            className="flex items-center gap-1 text-primary hover:text-primary-hover hover:underline"
                           >
                             <span>Lead: {act.leadName}</span>
                             {act.company && <span className="text-slate-400">({act.company})</span>}
@@ -1327,7 +1278,7 @@ export function ActivitiesWorkspace({
                         )}
 
                         {assigneeName && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-primary-light border border-primary/20 px-1.5 py-0.5 text-[10px] font-bold text-primary">
                             <Users size={10} />
                             {assigneeName}
                           </span>

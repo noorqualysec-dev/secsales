@@ -29,7 +29,7 @@ export default function LeadJourneyPage() {
         <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500"><Building2 size={21} /></span>
         <h1 className="mt-4 text-base font-semibold text-slate-900">{error ? "Could not load lead" : "Lead not found"}</h1>
         <p className="mt-1 text-xs text-slate-500">{error instanceof Error ? error.message : "This lead may have been removed or you may not have access."}</p>
-        <Link href="/leads" className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 hover:underline"><ArrowLeft size={13} /> Return to leads</Link>
+        <Link href="/leads" className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"><ArrowLeft size={13} /> Return to leads</Link>
       </div>
     );
   }

@@ -82,7 +82,7 @@ const EMPTY_REVISIONS: ProposalRevision[] = [];
 const EMPTY_PROPOSAL_EVENTS: ProposalNegotiationEvent[] = [];
 const EMPTY_TASKS: Task[] = [];
 const EMPTY_MEETINGS: Meeting[] = [];
-const BUTTON_CLASS = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50";
+const BUTTON_CLASS = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:bg-primary-light hover:text-primary disabled:cursor-not-allowed disabled:opacity-50";
 
 function getProposalLeadId(proposal: Proposal): string {
   const lead = proposal.leadId ?? proposal.lead;
@@ -158,7 +158,7 @@ function SectionHeading({ icon, title, caption, action }: {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">{icon}</span>
+        <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-primary-light text-primary">{icon}</span>
         <div>
           <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
           {caption && <p className="mt-1 text-xs text-slate-500">{caption}</p>}
@@ -502,13 +502,13 @@ function ActionDialog({
                           ? googleConnected
                             ? "border-emerald-200 bg-emerald-50/30"
                             : "border-amber-200 bg-amber-50/40"
-                          : "border-indigo-100 bg-indigo-50/50"
+                          : "border-primary/20 bg-primary-light/50"
                       }`}
                     >
                       <label className="flex items-start gap-2.5 cursor-pointer select-none">
                         <input
                           type="checkbox"
-                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                           checked={createGoogleMeet}
                           onChange={(e) => setCreateGoogleMeet(e.target.checked)}
                         />
@@ -556,7 +556,7 @@ function ActionDialog({
                                 type="button"
                                 onClick={() => connectGoogle(true)}
                                 disabled={isConnectingGoogle || googleLoading}
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-primary-hover transition disabled:opacity-50"
                               >
                                 <Video size={13} />
                                 {isConnectingGoogle ? "Opening Google..." : "Connect Google"}
@@ -965,7 +965,7 @@ export function LeadWorkspace({
   }
 
   const activityIcon = (kind: ActivityItem["kind"]) => {
-    if (kind === "stage") return <Target size={14} className="text-indigo-600" />;
+    if (kind === "stage") return <Target size={14} className="text-primary" />;
     if (kind === "proposal") return <FileText size={14} />;
     if (kind === "task") return <Check size={14} />;
     if (kind === "meeting") return <CalendarDays size={14} />;
@@ -1062,17 +1062,17 @@ export function LeadWorkspace({
       <div className="sticky top-0 z-40 -mx-4 border-b border-slate-200 bg-slate-50 px-4 pb-3 pt-1 shadow-md sm:-mx-5 sm:px-5">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href={leadsHref} aria-label="Back to leads" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700">
+            <Link href={leadsHref} aria-label="Back to leads" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:border-primary/30 hover:text-primary">
               <ArrowLeft size={16} />
             </Link>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">Lead workspace</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">Lead workspace</p>
               <h1 className="truncate text-xl font-semibold tracking-tight text-slate-900">{lead.firstName} {lead.lastName}</h1>
               <p className="mt-0.5 truncate text-xs text-slate-500">{lead.company || "Company not set"}{lead.industry ? ` · ${lead.industry}` : ""}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex min-h-8 items-center rounded-md border border-indigo-200 bg-indigo-50 px-2.5 text-[11px] font-semibold text-indigo-800">{currentStage}</span>
+            <span className="inline-flex min-h-8 items-center rounded-md border border-primary/20 bg-primary-light px-2.5 text-[11px] font-semibold text-primary">{currentStage}</span>
             <span className={`inline-flex min-h-8 items-center rounded-md px-2.5 text-[11px] font-semibold ${isOpen ? "bg-emerald-50 text-emerald-700" : outcome === "won" ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>{outcome === "open" ? "Open" : outcome[0].toUpperCase() + outcome.slice(1)}</span>
             {lead.dealValue !== undefined && <span className="hidden min-h-8 items-center rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-semibold tabular-nums text-slate-700 md:inline-flex">{formatCurrency(lead.dealValue)}</span>}
           </div>
@@ -1081,7 +1081,7 @@ export function LeadWorkspace({
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <nav aria-label="Lead sections" className="flex max-w-full gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-white p-1">
           {[["details", "Details"], ["activities", "Activities"], ["stage", "Stage"], ["proposal-history", "Proposal"], ["timeline", "Timeline"]].map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-md px-3 py-2 text-xs font-medium text-slate-600 hover:bg-indigo-50 hover:text-indigo-700">{label}</a>
+          <a key={id} href={`#${id}`} className="whitespace-nowrap rounded-md px-3 py-2 text-xs font-medium text-slate-600 hover:bg-primary-light hover:text-primary">{label}</a>
           ))}
           </nav>
           <div className="flex shrink-0 flex-wrap gap-1.5">
@@ -1148,9 +1148,9 @@ export function LeadWorkspace({
                         disabled={!isOpen || isBusy}
                         aria-pressed={selected}
                         onClick={() => { setSelectedStage(stage); setError(""); }}
-                        className={`flex min-h-14 w-full items-center gap-2 rounded-md border px-3 py-2 text-left text-xs transition ${selected ? "border-indigo-400 bg-indigo-50 text-indigo-800 ring-2 ring-indigo-100" : active ? "border-indigo-200 bg-white text-indigo-800" : done ? "border-emerald-100 bg-emerald-50/60 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-500"} ${isOpen ? "hover:border-indigo-300 hover:bg-indigo-50/70" : "cursor-default"} disabled:opacity-75`}
+                        className={`flex min-h-14 w-full items-center gap-2 rounded-md border px-3 py-2 text-left text-xs transition ${selected ? "border-primary bg-primary-light text-primary ring-2 ring-primary/20" : active ? "border-primary/30 bg-white text-primary" : done ? "border-emerald-100 bg-emerald-50/60 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-500"} ${isOpen ? "hover:border-primary/40 hover:bg-primary-light/70" : "cursor-default"} disabled:opacity-75`}
                       >
-                        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${active ? "bg-indigo-600 text-white" : done ? "bg-emerald-600 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{done ? <Check size={12} /> : index + 1}</span>
+                        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${active ? "bg-primary text-white" : done ? "bg-emerald-600 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{done ? <Check size={12} /> : index + 1}</span>
                         <span className="min-w-0 leading-tight">{stage}{active && <span className="mt-0.5 block text-[10px] font-medium opacity-75">Current</span>}</span>
                       </button>
                     </li>
@@ -1167,9 +1167,9 @@ export function LeadWorkspace({
               {outcome !== "open" ? (
                 <p className="rounded-md border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800">This lead is {outcome}. Its previous pipeline stage remains available for reference. Reopening requires the authorized lead workflow.</p>
               ) : (
-                <div className="flex flex-col gap-2 rounded-lg border border-indigo-100 bg-indigo-50/50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 rounded-lg border border-primary/20 bg-primary-light/50 p-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-xs text-slate-600">Next step: <strong className="font-semibold text-slate-800">{selectedStage === "Discovery Call Scheduled" ? "Schedule a discovery meeting" : selectedStage === "Requirement Gathering" ? "Create a follow-up task" : selectedStage === "Proposal Sent" ? "Prepare and send a proposal" : selectedStage === "Negotiation" ? "Record the customer response" : "Return to lead capture"}</strong></p>
-                  <button type="button" disabled={isBusy || selectedStage === currentStage} onClick={() => void saveStage()} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md bg-indigo-600 px-4 text-xs font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
+                  <button type="button" disabled={isBusy || selectedStage === currentStage} onClick={() => void saveStage()} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-xs font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
                     <ChevronRight size={14} /> {selectedStage === "Proposal Sent" ? "Open proposal workflow" : selectedStage === "Negotiation" ? "Record negotiation" : `Continue to ${selectedStage}`}
                   </button>
                 </div>
@@ -1211,10 +1211,10 @@ export function LeadWorkspace({
                     role="tab"
                     aria-selected={activityTab === tab}
                     onClick={() => setActivityTab(tab)}
-                    className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 text-xs font-medium transition ${activityTab === tab ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}
+                    className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 text-xs font-medium transition ${activityTab === tab ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-slate-800"}`}
                   >
                     {label}
-                    <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${activityTab === tab ? "bg-indigo-50 text-indigo-700" : "bg-slate-100 text-slate-500"}`}>{activityTabItems[tab].length}</span>
+                    <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${activityTab === tab ? "bg-primary-light text-primary" : "bg-slate-100 text-slate-500"}`}>{activityTabItems[tab].length}</span>
                   </button>
                 ))}
               </div>
@@ -1303,7 +1303,7 @@ export function LeadWorkspace({
                   <FileText size={22} className="mx-auto text-slate-400" />
                   <p className="mt-2 text-sm font-medium text-slate-800">No proposal yet</p>
                   <p className="mt-1 text-xs text-slate-500">Create the lead’s canonical proposal draft here or move the lead into Proposal Sent to start the required workflow.</p>
-                  <button type="button" disabled={!isOpen} onClick={() => setProposalDialog(true)} className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"><Plus size={14} /> Create proposal draft</button>
+                  <button type="button" disabled={!isOpen} onClick={() => setProposalDialog(true)} className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-white hover:bg-primary-hover disabled:opacity-50"><Plus size={14} /> Create proposal draft</button>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -1383,7 +1383,7 @@ export function LeadWorkspace({
                     <section>
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <h3 className="text-xs font-semibold text-slate-800">Proposal progression <span className="font-normal text-slate-500">({proposalEvents.length})</span></h3>
-                        <Link href={proposalWorkspaceHref} className="text-[11px] font-medium text-indigo-700 hover:underline">All proposal actions</Link>
+                        <Link href={proposalWorkspaceHref} className="text-[11px] font-medium text-primary hover:underline">All proposal actions</Link>
                       </div>
                       {proposalEvents.length === 0 ? <p className="text-xs text-slate-500">No send or customer-decision activity recorded yet.</p> : (
                         <ol className="space-y-2">
@@ -1422,7 +1422,7 @@ export function LeadWorkspace({
                 <ol className="relative space-y-4 before:absolute before:bottom-3 before:left-[11px] before:top-3 before:w-px before:bg-slate-200">
                   {activity.map((item) => (
                     <li key={item.id} className="relative pl-8">
-                      <span className={`absolute left-0 top-0.5 z-10 flex h-6 w-6 items-center justify-center rounded-full border bg-white ${item.kind === "stage" ? "border-indigo-300 text-indigo-700 bg-indigo-50/50" : item.kind === "proposal" ? "border-indigo-200 text-indigo-700" : item.kind === "task" ? "border-emerald-200 text-emerald-700" : item.kind === "meeting" ? "border-blue-200 text-blue-700" : item.kind === "call" ? "border-violet-200 text-violet-700" : item.kind === "note" ? "border-amber-200 text-amber-700" : "border-slate-200 text-slate-500"}`}>{activityIcon(item.kind)}</span>
+                      <span className={`absolute left-0 top-0.5 z-10 flex h-6 w-6 items-center justify-center rounded-full border bg-white ${item.kind === "stage" ? "border-primary/30 text-primary bg-primary-light" : item.kind === "proposal" ? "border-primary/20 text-primary" : item.kind === "task" ? "border-emerald-200 text-emerald-700" : item.kind === "meeting" ? "border-blue-200 text-blue-700" : item.kind === "call" ? "border-violet-200 text-violet-700" : item.kind === "note" ? "border-amber-200 text-amber-700" : "border-slate-200 text-slate-500"}`}>{activityIcon(item.kind)}</span>
                       <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <p className="text-xs font-semibold text-slate-800">{item.title}</p>
@@ -1430,7 +1430,7 @@ export function LeadWorkspace({
                         </div>
                         {item.detail && <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-slate-600">{item.detail}</p>}
                         {item.actor && <p className="mt-2 text-[10px] text-slate-500">By {item.actor}</p>}
-                        {item.href && <Link href={item.href} className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 hover:underline">Open proposal records <ChevronRight size={12} /></Link>}
+                        {item.href && <Link href={item.href} className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline">Open proposal records <ChevronRight size={12} /></Link>}
                       </div>
                     </li>
                   ))}
@@ -1450,7 +1450,7 @@ function Detail({ label, value, icon, href }: { label: string; value: string; ic
       <span className="mt-0.5 shrink-0 text-slate-400">{icon}</span>
       <div className="min-w-0">
         <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">{label}</p>
-        {href ? <a href={href} className="mt-0.5 block truncate text-xs font-medium text-indigo-700 hover:underline">{value}</a> : <p className="mt-0.5 truncate text-xs font-medium text-slate-800">{value}</p>}
+        {href ? <a href={href} className="mt-0.5 block truncate text-xs font-medium text-primary hover:underline">{value}</a> : <p className="mt-0.5 truncate text-xs font-medium text-slate-800">{value}</p>}
       </div>
     </div>
   );

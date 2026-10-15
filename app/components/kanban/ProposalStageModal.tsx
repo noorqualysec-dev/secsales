@@ -72,7 +72,7 @@ export function ProposalStageModal({
   const isSaving = createProposal.isPending || updateProposal.isPending || sendProposal.isPending;
 
   const inputClass =
-    "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all outline-none";
+    "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none";
 
   function toggleScope(scope: string) {
     setForm((current) => ({
@@ -196,7 +196,7 @@ export function ProposalStageModal({
               type="button"
               onClick={saveDraftOnly}
               disabled={isSaving || form.testingScope.length === 0}
-              className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition disabled:opacity-50 cursor-pointer"
+              className="rounded-xl border border-primary/20 bg-primary-light px-4 py-2.5 text-xs font-bold text-primary hover:bg-primary/10 transition disabled:opacity-50 cursor-pointer"
             >
               {isSaving ? "Saving..." : existingProposal ? "Save Revision Only" : "Save Draft Only"}
             </button>
@@ -205,7 +205,7 @@ export function ProposalStageModal({
                 type="submit"
                 form="proposal-stage-form"
                 disabled={isSaving || form.testingScope.length === 0}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50 shadow-md shadow-indigo-500/20 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary-hover disabled:opacity-50 shadow-md shadow-primary/20 cursor-pointer"
               >
                 {isSaving ? "Saving..." : "Review & Send"}
               </button>
@@ -237,7 +237,7 @@ export function ProposalStageModal({
               type="button"
               disabled={isSaving}
               onClick={confirmSend}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50 shadow-md shadow-indigo-500/20 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary-hover disabled:opacity-50 shadow-md shadow-primary/20 cursor-pointer"
             >
               <Send size={13} />
               {isSaving ? "Sending Proposal..." : "Confirm & Send"}
@@ -290,7 +290,7 @@ export function ProposalStageModal({
                       onClick={() => toggleScope(scope)}
                       className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                         selected
-                          ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
+                          ? "border-primary bg-primary text-white shadow-xs"
                           : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                       }`}
                     >
@@ -335,8 +335,8 @@ export function ProposalStageModal({
         </form>
       ) : (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
-            <div className="flex items-center gap-2 mb-2 text-indigo-700 font-bold text-xs uppercase tracking-wider">
+          <div className="rounded-2xl border border-primary/20 bg-primary-light/60 p-5">
+            <div className="flex items-center gap-2 mb-2 text-primary font-bold text-xs uppercase tracking-wider">
               <CheckCircle2 size={16} />
               Review Before Sending
             </div>

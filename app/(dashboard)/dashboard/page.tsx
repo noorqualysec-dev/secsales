@@ -29,6 +29,7 @@ import { useTasks, useMeetings } from "@/app/hooks/useProductivity";
 import { useAuth } from "@/app/hooks/useAuth";
 import { canAccessAdminPortal } from "@/app/utils/permissions";
 import { ExecutiveOverviewDashboard } from "@/app/components/dashboard/ExecutiveOverviewDashboard";
+import { StatCard, Button, Badge } from "@/app/components/ui";
 import type { Lead, Proposal, ProposalStatus } from "@/app/types";
 
 type TimeRangeFilter = "all" | "30d" | "month" | "quarter";
@@ -79,11 +80,11 @@ const STAGE_CONFIG: Record<
   },
   "Proposal Sent": {
     label: "Proposal Sent",
-    color: "indigo",
-    bg: "bg-indigo-50/70",
-    border: "border-indigo-200",
-    text: "text-indigo-700",
-    bar: "bg-indigo-500",
+    color: "primary",
+    bg: "bg-primary-light",
+    border: "border-primary/20",
+    text: "text-primary",
+    bar: "bg-primary",
   },
   Negotiation: {
     label: "Negotiation",
@@ -113,7 +114,7 @@ const STAGE_CONFIG: Record<
 
 const PROPOSAL_STAGE_COLORS: Record<ProposalStatus, { text: string; bg: string; border: string; bar: string }> = {
   Draft: { text: "text-amber-700", bg: "bg-amber-50", border: "border-amber-200", bar: "bg-amber-400" },
-  "Proposal Sent": { text: "text-indigo-700", bg: "bg-indigo-50", border: "border-indigo-200", bar: "bg-indigo-500" },
+  "Proposal Sent": { text: "text-primary", bg: "bg-primary-light", border: "border-primary/20", bar: "bg-primary" },
   Negotiation: { text: "text-violet-700", bg: "bg-violet-50", border: "border-violet-200", bar: "bg-violet-500" },
   Won: { text: "text-emerald-700", bg: "bg-emerald-50", border: "border-emerald-200", bar: "bg-emerald-500" },
   Lost: { text: "text-rose-700", bg: "bg-rose-50", border: "border-rose-200", bar: "bg-rose-400" },
@@ -410,7 +411,7 @@ export default function AnalyticalDashboardPage() {
           <button
             type="button"
             onClick={() => setViewMode("sales")}
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg shadow-2xs hover:bg-indigo-100 transition-colors"
+            className="text-xs font-semibold text-primary hover:text-primary-hover bg-primary-light border border-primary/20 px-3 py-1.5 rounded-lg shadow-2xs transition-colors"
           >
             Switch to Personal Sales View →
           </button>
@@ -430,7 +431,7 @@ export default function AnalyticalDashboardPage() {
           <button
             type="button"
             onClick={() => setViewMode("executive")}
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg shadow-2xs hover:bg-indigo-100 transition-colors"
+            className="text-xs font-semibold text-primary hover:text-primary-hover bg-primary-light border border-primary/20 px-3 py-1.5 rounded-lg shadow-2xs transition-colors"
           >
             ← Switch to Executive Overview
           </button>
@@ -440,7 +441,7 @@ export default function AnalyticalDashboardPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm shadow-indigo-200">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-white shadow-sm shadow-primary/20">
               <BarChart3 size={20} />
             </div>
             <div>
@@ -470,7 +471,7 @@ export default function AnalyticalDashboardPage() {
                 onClick={() => setTimeRange(tab.id)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   timeRange === tab.id
-                    ? "bg-indigo-600 text-white shadow-xs"
+                    ? "bg-primary text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -481,7 +482,7 @@ export default function AnalyticalDashboardPage() {
 
           <Link
             href="/kanban"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-600 transition"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs hover:border-primary/30 hover:bg-primary-light hover:text-primary transition"
           >
             <Layers size={14} />
             Pipeline Kanban
@@ -489,7 +490,7 @@ export default function AnalyticalDashboardPage() {
 
           <Link
             href="/activities"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 transition"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-primary-hover transition"
           >
             <Plus size={14} />
             Activities Tab
@@ -514,124 +515,68 @@ export default function AnalyticalDashboardPage() {
               </p>
             </div>
           </div>
-          <Link
-            href="/activities?status=Overdue"
-            className="inline-flex items-center gap-1.5 self-start rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-rose-700 transition sm:self-center"
-          >
-            Resolve Overdue Activities
-            <ArrowRight size={14} />
+          <Link href="/activities?status=Overdue">
+            <Button
+              variant="danger"
+              size="sm"
+              rightIcon={<ArrowRight size={14} />}
+            >
+              Resolve Overdue Activities
+            </Button>
           </Link>
         </div>
       )}
 
-      {/* ── Top Executive KPI Metric Cards ── */}
+      {/* ── Top Executive KPI Metric Cards (Unified UI StatCard) ── */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {/* Total Pipeline Value */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Pipeline Value
-            </p>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <TrendingUp size={16} />
-            </div>
-          </div>
-          <p className="mt-2 text-2xl font-black tracking-tight text-slate-900">
-            {isLoading ? "..." : formatCompactCurrency(leadStats.totalPipelineValue)}
-          </p>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-            <span>{leadStats.activeCount} active deals</span>
-            <span className="font-semibold text-indigo-600">
-              avg {formatCompactCurrency(leadStats.avgDealSize)}
-            </span>
-          </div>
-        </div>
+        <StatCard
+          title="Pipeline Value"
+          value={isLoading ? "..." : formatCompactCurrency(leadStats.totalPipelineValue)}
+          icon={<TrendingUp size={18} />}
+          color="primary"
+          description={`${leadStats.activeCount} active deals`}
+          badge={`avg ${formatCompactCurrency(leadStats.avgDealSize)}`}
+        />
 
-        {/* Active Pipeline Leads */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Active Pipeline
-            </p>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Users size={16} />
-            </div>
-          </div>
-          <p className="mt-2 text-2xl font-black tracking-tight text-slate-900">
-            {isLoading ? "..." : leadStats.activeCount}
-          </p>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-            <span>{leadStats.total} total leads</span>
-            <span className="font-semibold text-emerald-600">+{leadStats.wonCount} won</span>
-          </div>
-        </div>
+        <StatCard
+          title="Active Pipeline"
+          value={isLoading ? "..." : leadStats.activeCount}
+          icon={<Users size={18} />}
+          color="sky"
+          description={`${leadStats.total} total leads`}
+          badge={`+${leadStats.wonCount} won`}
+        />
 
-        {/* Win Rate */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Deal Win Rate
-            </p>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <Award size={16} />
-            </div>
-          </div>
-          <p className="mt-2 text-2xl font-black tracking-tight text-slate-900">
-            {isLoading ? "..." : `${leadStats.winRate}%`}
-          </p>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-            <span>{leadStats.wonCount} won · {leadStats.lostCount} lost</span>
-            <span className="font-semibold text-emerald-600">
-              {formatCompactCurrency(leadStats.wonPipelineValue)}
-            </span>
-          </div>
-        </div>
+        <StatCard
+          title="Deal Win Rate"
+          value={isLoading ? "..." : `${leadStats.winRate}%`}
+          icon={<Award size={18} />}
+          color="emerald"
+          trend={{
+            value: `${leadStats.winRate}%`,
+            isPositive: leadStats.winRate >= 50,
+          }}
+          description={`${leadStats.wonCount} won · ${leadStats.lostCount} lost`}
+          badge={formatCompactCurrency(leadStats.wonPipelineValue)}
+        />
 
-        {/* Active Proposals */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Proposals in Play
-            </p>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <FileText size={16} />
-            </div>
-          </div>
-          <p className="mt-2 text-2xl font-black tracking-tight text-slate-900">
-            {isLoading ? "..." : formatCompactCurrency(proposalStats.activeValue)}
-          </p>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-            <span>{proposalStats.activeCount} in negotiation/sent</span>
-            <span className="font-semibold text-violet-600">
-              {proposalStats.winRate}% win
-            </span>
-          </div>
-        </div>
+        <StatCard
+          title="Proposals in Play"
+          value={isLoading ? "..." : formatCompactCurrency(proposalStats.activeValue)}
+          icon={<FileText size={18} />}
+          color="primary"
+          description={`${proposalStats.activeCount} in play`}
+          badge={`${proposalStats.winRate}% win`}
+        />
 
-        {/* Activity Velocity */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Activity Velocity
-            </p>
-            <div
-              className={`flex h-8 w-8 items-center justify-center rounded-xl ${
-                activityStats.overdue > 0 ? "bg-rose-50 text-rose-600" : "bg-teal-50 text-teal-600"
-              }`}
-            >
-              <CheckCircle2 size={16} />
-            </div>
-          </div>
-          <p className="mt-2 text-2xl font-black tracking-tight text-slate-900">
-            {isLoading ? "..." : `${activityStats.completionRate}%`}
-          </p>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-            <span>{activityStats.completed} completed</span>
-            <span className={activityStats.overdue > 0 ? "font-bold text-rose-600" : "text-slate-500"}>
-              {activityStats.overdue} overdue
-            </span>
-          </div>
-        </div>
+        <StatCard
+          title="Activity Velocity"
+          value={isLoading ? "..." : `${activityStats.completionRate}%`}
+          icon={<CheckCircle2 size={18} />}
+          color={activityStats.overdue > 0 ? "rose" : "emerald"}
+          description={`${activityStats.completed} completed`}
+          badge={activityStats.overdue > 0 ? `${activityStats.overdue} overdue` : "On track"}
+        />
       </div>
 
       {/* ── Main Analytics Grid: Pipeline Funnel & Proposal Status ── */}
@@ -641,7 +586,7 @@ export default function AnalyticalDashboardPage() {
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
               <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <Target size={16} className="text-indigo-600" />
+                <Target size={16} className="text-primary" />
                 Pipeline Stage Funnel Analysis
               </h2>
               <p className="mt-0.5 text-xs text-slate-500">
@@ -650,7 +595,7 @@ export default function AnalyticalDashboardPage() {
             </div>
             <Link
               href="/kanban"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
             >
               Open Pipeline Board
               <ExternalLink size={12} />
@@ -696,11 +641,11 @@ export default function AnalyticalDashboardPage() {
             })}
           </div>
 
-          <div className="mt-4 flex items-center justify-between rounded-xl bg-indigo-50/50 p-3 text-xs">
-            <span className="font-semibold text-indigo-950">
+          <div className="mt-4 flex items-center justify-between rounded-xl bg-primary-light p-3 text-xs">
+            <span className="font-semibold text-slate-900">
               Total Active Pipeline Deal Value:
             </span>
-            <span className="font-black text-indigo-700">
+            <span className="font-black text-primary">
               {formatCurrency(leadStats.totalPipelineValue)}
             </span>
           </div>
@@ -721,7 +666,7 @@ export default function AnalyticalDashboardPage() {
               </div>
               <Link
                 href="/proposals"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
               >
                 Proposals Tab
                 <ExternalLink size={12} />
@@ -761,7 +706,7 @@ export default function AnalyticalDashboardPage() {
           </div>
 
           {/* Proposals Conversion Card */}
-          <div className="mt-4 rounded-xl border border-slate-200 bg-gradient-to-br from-slate-50 to-indigo-50/30 p-3.5">
+          <div className="mt-4 rounded-xl border border-slate-200 bg-gradient-to-br from-slate-50 to-primary-light/30 p-3.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-slate-700">Proposal Win Rate</span>
               <span className="font-black text-emerald-600">{proposalStats.winRate}%</span>
@@ -791,7 +736,7 @@ export default function AnalyticalDashboardPage() {
               </div>
               <Link
                 href="/activities"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
               >
                 All Activities
                 <ExternalLink size={12} />
@@ -801,7 +746,7 @@ export default function AnalyticalDashboardPage() {
             <div className="mt-4 space-y-3">
               {isLoading ? (
                 <div className="py-8 text-center text-xs text-slate-400">
-                  <CircleDashed className="mx-auto mb-2 animate-spin text-indigo-600" size={20} />
+                  <CircleDashed className="mx-auto mb-2 animate-spin text-primary" size={20} />
                   Loading schedule...
                 </div>
               ) : activityStats.upcoming.length === 0 ? (
@@ -813,7 +758,7 @@ export default function AnalyticalDashboardPage() {
                   </p>
                   <Link
                     href="/activities"
-                    className="mt-3 inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition"
+                    className="mt-3 inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-primary-hover transition"
                   >
                     <Plus size={13} /> Schedule Interaction
                   </Link>
@@ -887,7 +832,7 @@ export default function AnalyticalDashboardPage() {
             </span>
             <Link
               href="/activities"
-              className="font-bold text-indigo-600 hover:underline inline-flex items-center gap-0.5"
+              className="font-bold text-primary hover:underline inline-flex items-center gap-0.5"
             >
               Open Workspace <ArrowRight size={12} />
             </Link>
@@ -909,7 +854,7 @@ export default function AnalyticalDashboardPage() {
               </div>
               <Link
                 href="/leads"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary-hover hover:underline"
               >
                 All Leads
                 <ExternalLink size={12} />
@@ -964,7 +909,7 @@ export default function AnalyticalDashboardPage() {
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <Building2 size={16} className="text-indigo-600" />
+              <Building2 size={16} className="text-primary" />
               High-Value Opportunities in Pipeline
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -973,7 +918,7 @@ export default function AnalyticalDashboardPage() {
           </div>
           <Link
             href="/leads"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
           >
             View All Leads
             <ArrowRight size={12} />
@@ -1005,7 +950,7 @@ export default function AnalyticalDashboardPage() {
                   return (
                     <tr key={lead._id} className="hover:bg-slate-50/60 transition">
                       <td className="py-3 px-3">
-                        <Link href={leadUrl} className="font-bold text-slate-900 hover:text-indigo-600">
+                        <Link href={leadUrl} className="font-bold text-slate-900 hover:text-primary">
                           {lead.firstName} {lead.lastName ?? ""}
                         </Link>
                         {lead.company && (
@@ -1031,7 +976,7 @@ export default function AnalyticalDashboardPage() {
                       <td className="py-3 px-3 text-right">
                         <Link
                           href={leadUrl}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-600 transition"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-primary/30 hover:bg-primary-light hover:text-primary transition"
                         >
                           View Deal
                           <ArrowRight size={11} />

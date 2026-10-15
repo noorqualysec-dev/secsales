@@ -71,7 +71,7 @@ function LeadsTooltip({ active, payload, label }: AnalyticsTooltipProps) {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xl text-xs space-y-1.5">
       <p className="font-extrabold text-slate-800 text-[11px] uppercase tracking-widest">{label}</p>
-      <p className="text-indigo-600 font-bold">{payload[0]?.value ?? 0} leads</p>
+      <p className="text-primary font-bold">{payload[0]?.value ?? 0} leads</p>
     </div>
   );
 }
@@ -95,7 +95,7 @@ function FunnelTooltip({ active, payload }: AnalyticsTooltipProps) {
       <p className="font-extrabold text-slate-800">{getTooltipText(d, "fullStage")}</p>
       <p className="text-slate-600 font-bold">{getTooltipNumber(d, "count")} leads</p>
       <p className="text-slate-500 font-bold">Open {getTooltipNumber(d, "openCount")} · Won {getTooltipNumber(d, "wonCount")} · Lost {getTooltipNumber(d, "lostCount")}</p>
-      {getTooltipNumber(d, "value") > 0 && <p className="text-indigo-600 font-bold">₹{getTooltipNumber(d, "value").toLocaleString("en-IN")} pipeline</p>}
+      {getTooltipNumber(d, "value") > 0 && <p className="text-primary font-bold">₹{getTooltipNumber(d, "value").toLocaleString("en-IN")} pipeline</p>}
     </div>
   );
 }
@@ -295,7 +295,7 @@ export default function AnalyticsPage() {
       {/* Header Banner */}
       <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
             <BarChart3 size={13} /> Intelligence & metrics
           </p>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">Pipeline Analytics</h1>
@@ -312,7 +312,7 @@ export default function AnalyticsPage() {
                 onClick={() => setMonthRange(opt.value)}
                 className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                   monthRange === opt.value
-                    ? "bg-white text-indigo-700 shadow-2xs border border-slate-200 font-semibold"
+                    ? "bg-white text-primary shadow-2xs border border-slate-200 font-semibold"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -339,8 +339,8 @@ export default function AnalyticsPage() {
             value: `₹${pipelineValue.toLocaleString("en-IN")}`,
             sub: `${openLeads.length} active deals`,
             icon: TrendingUp,
-            color: "text-indigo-600",
-            bg: "bg-indigo-50",
+            color: "text-primary",
+            bg: "bg-primary-light",
           },
           {
             label: "Win Rate",
@@ -378,8 +378,8 @@ export default function AnalyticsPage() {
         {/* Leads by Month */}
         <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-8 h-8 bg-indigo-50 rounded-xl flex items-center justify-center">
-              <BarChart3 size={15} className="text-indigo-600" />
+            <div className="w-8 h-8 bg-primary-light rounded-xl flex items-center justify-center">
+              <BarChart3 size={15} className="text-primary" />
             </div>
             <div>
               <h3 className="text-[11px] font-extrabold text-slate-900 uppercase tracking-widest">Leads by Month</h3>
@@ -732,7 +732,7 @@ export default function AnalyticsPage() {
                         </td>
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 bg-indigo-50 border border-indigo-100 rounded-lg flex items-center justify-center text-xs font-semibold text-indigo-700">
+                            <div className="w-8 h-8 bg-primary-light border border-primary/20 rounded-lg flex items-center justify-center text-xs font-semibold text-primary">
                               {rep.user.name?.[0]?.toUpperCase()}
                             </div>
                             <div>
@@ -748,7 +748,7 @@ export default function AnalyticsPage() {
                           <div className="flex items-center justify-end gap-2">
                             <div className="w-14 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                               <div
-                                className="h-full rounded-full bg-indigo-500 transition-all duration-700"
+                                className="h-full rounded-full bg-primary transition-all duration-700"
                                 style={{ width: `${rep.winRate}%` }}
                               />
                             </div>

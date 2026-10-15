@@ -220,7 +220,7 @@ export function SystemLeadsWorkspace() {
   const statusBadgeConfig: Record<string, { bg: string; text: string; border: string; dot: string }> = {
     "Lead Captured": { bg: "bg-slate-50", text: "text-slate-700", border: "border-slate-200", dot: "bg-slate-400" },
     "Discovery Call Scheduled": { bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200", dot: "bg-blue-500" },
-    "Requirement Gathering": { bg: "bg-indigo-50", text: "text-indigo-700", border: "border-indigo-200", dot: "bg-indigo-500" },
+    "Requirement Gathering": { bg: "bg-primary-light", text: "text-primary", border: "border-primary/20", dot: "bg-primary" },
     "Proposal Sent": { bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200", dot: "bg-amber-500" },
     "Negotiation": { bg: "bg-purple-50", text: "text-purple-700", border: "border-purple-200", dot: "bg-purple-500" },
     "Won": { bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-500" },
@@ -274,7 +274,7 @@ export function SystemLeadsWorkspace() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[2px] animate-fade-in">
           <div role="dialog" aria-modal="true" aria-labelledby="lead-reassign-title" className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl animate-fade-in-up">
             <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-indigo-50 text-indigo-600">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary-light text-primary">
                 <ArrowRightLeft className="w-4 h-4" />
               </div>
               <div>
@@ -289,12 +289,12 @@ export function SystemLeadsWorkspace() {
                   <select
                     value={targetUser}
                     onChange={(e) => setTargetUser(e.target.value)}
-                    className="h-10 w-full appearance-none rounded-md border border-slate-300 bg-white px-3 pr-10 text-xs text-slate-700 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    className="h-10 w-full appearance-none rounded-md border border-slate-300 bg-white px-3 pr-10 text-xs text-slate-700 shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                   >
-                    <option value="">ΓÇö DISPATCH TO... ΓÇö</option>
+                    <option value="">— DISPATCH TO... —</option>
                     {users.filter(u => u.role !== 'admin').map((u: User) => (
                       <option key={u._id} value={u._id}>
-                        {u.name} ┬╖ {u.role.replace('_', ' ').toUpperCase()}
+                        {u.name} · {u.role.replace('_', ' ').toUpperCase()}
                       </option>
                     ))}
                   </select>
@@ -308,7 +308,7 @@ export function SystemLeadsWorkspace() {
                 <button
                   onClick={handleAssign}
                   disabled={!targetUser || assignLead.isPending}
-                  className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+                  className="rounded-md bg-primary px-3 py-2 text-xs font-medium text-white transition hover:bg-primary-hover disabled:opacity-50"
                 >
                   {assignLead.isPending ? "Assigning..." : "Confirm Handoff"}
                 </button>
@@ -323,7 +323,7 @@ export function SystemLeadsWorkspace() {
       {/* Header Banner */}
       <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
             <Database size={13} /> Pipeline registry
           </p>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">All Leads</h1>
@@ -343,7 +343,7 @@ export function SystemLeadsWorkspace() {
                 value={nameFilter}
                 onChange={(e) => updateQueryParams({ name: e.target.value || null }, { resetPage: true })}
                 placeholder="Search by lead, company, country, assignee..."
-                className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
           </div>
@@ -356,7 +356,7 @@ export function SystemLeadsWorkspace() {
                 const value = e.target.value;
                 updateQueryParams({ date: value || null, month: value ? null : monthFilter || null }, { resetPage: true });
               }}
-              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <div>
@@ -368,7 +368,7 @@ export function SystemLeadsWorkspace() {
                 const value = e.target.value;
                 updateQueryParams({ month: value || null, date: value ? null : dateFilter || null }, { resetPage: true });
               }}
-              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <div>
@@ -376,7 +376,7 @@ export function SystemLeadsWorkspace() {
             <select
               value={statusFilter}
               onChange={(e) => updateQueryParams({ status: e.target.value || null }, { resetPage: true })}
-              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="">All Statuses</option>
               {PIPELINE_LEAD_STATUSES.map((status) => (
@@ -391,7 +391,7 @@ export function SystemLeadsWorkspace() {
             <select
               value={sortOption}
               onChange={(e) => updateQueryParams({ sort: e.target.value === "created_desc" ? null : e.target.value }, { resetPage: true })}
-              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="created_desc">Newest First</option>
               <option value="created_asc">Oldest First</option>
@@ -407,7 +407,7 @@ export function SystemLeadsWorkspace() {
           {hasActiveFilters && (
             <button
               onClick={() => updateQueryParams({ name: null, status: null, date: null, month: null, sort: null, page: null })}
-              className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700"
+              className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:bg-primary-light hover:text-primary"
             >
               Clear Filters
             </button>
@@ -444,7 +444,7 @@ export function SystemLeadsWorkspace() {
                     <tr key={lead._id} className="hover:bg-slate-50/80 transition-colors group">
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
-                           <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50/80 text-xs font-semibold text-indigo-700 shrink-0">
+                           <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/20 bg-primary-light text-xs font-semibold text-primary shrink-0">
                             {lead.firstName[0]}
                           </div>
                           <div className="min-w-0">
@@ -481,14 +481,14 @@ export function SystemLeadsWorkspace() {
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`/leads/${lead._id}`}
-                            className="rounded-md border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                            className="rounded-md border border-slate-200 p-1.5 text-slate-600 transition hover:border-primary/30 hover:bg-primary-light hover:text-primary"
                             title="View Full Lead Journey"
                           >
                             <Eye size={15} />
                           </Link>
                           <button
                             onClick={() => setTimelineLead(lead)}
-                            className="rounded-md border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                            className="rounded-md border border-slate-200 p-1.5 text-slate-600 transition hover:border-primary/30 hover:bg-primary-light hover:text-primary"
                             title="Quick Lifecycle Audit"
                           >
                             <History size={15} />
@@ -496,7 +496,7 @@ export function SystemLeadsWorkspace() {
                           {canReassign && (
                             <button
                               onClick={() => setAssigningLead(lead)}
-                              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:bg-primary-light hover:text-primary"
                               title="Reassign lead to team member"
                             >
                               <ArrowRightLeft size={13} className="group-hover:rotate-180 transition-transform duration-500" /> Dispatch
@@ -518,7 +518,7 @@ export function SystemLeadsWorkspace() {
                   <button
                     onClick={() => updateQueryParams({ page: safePage <= 2 ? null : String(safePage - 1) })}
                     disabled={safePage === 1}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 disabled:opacity-40"
+                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:text-primary disabled:opacity-40"
                   >
                     Prev
                   </button>
@@ -528,8 +528,8 @@ export function SystemLeadsWorkspace() {
                       onClick={() => updateQueryParams({ page: pageNum === 1 ? null : String(pageNum) })}
                       className={`h-8 min-w-8 rounded-md border px-2 text-xs font-medium transition ${
                         pageNum === safePage
-                          ? "bg-indigo-600 text-white border-indigo-600"
-                          : "bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-600"
+                          ? "bg-primary text-white border-primary"
+                          : "bg-white text-slate-600 border-slate-200 hover:border-primary/30 hover:text-primary"
                       }`}
                     >
                       {pageNum}
@@ -538,7 +538,7 @@ export function SystemLeadsWorkspace() {
                   <button
                     onClick={() => updateQueryParams({ page: String(Math.min(totalPages, safePage + 1)) })}
                     disabled={safePage === totalPages}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 disabled:opacity-40"
+                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:text-primary disabled:opacity-40"
                   >
                     Next
                   </button>

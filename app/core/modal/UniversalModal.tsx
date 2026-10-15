@@ -126,7 +126,7 @@ export function UniversalModalSection({
       className={`col-span-full pt-3 pb-2 border-b border-slate-100 flex items-center justify-between gap-2.5 ${className}`}
     >
       <div className="flex items-center gap-2 min-w-0">
-        {icon && <span className="text-indigo-600 shrink-0">{icon}</span>}
+        {icon && <span className="text-primary shrink-0">{icon}</span>}
         <div className="min-w-0">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 truncate">
             {title}
@@ -211,7 +211,7 @@ export function UniversalModal({
           <div className="flex items-center justify-between px-6 sm:px-7 py-4.5 border-b border-slate-100 shrink-0 bg-white select-none">
             <div className="flex items-center gap-3.5 min-w-0 pr-3">
               {icon && (
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 border border-indigo-100/80 text-indigo-600 shrink-0 shadow-xs">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-light border border-primary/20 text-primary shrink-0 shadow-xs">
                   {icon}
                 </div>
               )}

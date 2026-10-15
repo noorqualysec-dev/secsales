@@ -146,7 +146,7 @@ export default function LoginPage() {
   if (checkingSession) {
     return (
       <div className="flex min-h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
       </div>
     );
   }
@@ -182,18 +182,18 @@ export default function LoginPage() {
           <label className="text-[13px] font-medium text-slate-700" htmlFor="email">
             Email Address
           </label>
-          <Input 
-            className="text-slate-700" 
-            id="email" 
-            type="email" 
-            placeholder="you@company.com" 
+          <Input
+            className="text-slate-700"
+            id="email"
+            type="email"
+            placeholder="you@company.com"
             value={email}
             onChange={(e) => { setEmail(e.target.value); setError(""); }}
-            required 
+            required
             disabled={loginMutation.isPending}
           />
         </div>
-        
+
         <div className="space-y-1.5">
           <div>
             <label className="text-[13px] font-medium text-slate-700" htmlFor="password">
@@ -201,15 +201,15 @@ export default function LoginPage() {
             </label>
           </div>
           <div className="relative">
-            <Input 
-              className="text-slate-700 pr-10" 
-              id="password" 
-              type={showPassword ? "text" : "password"} 
-              placeholder="••••••••" 
+            <Input
+              className="text-slate-700 pr-10"
+              id="password"
+              type={showPassword ? "text" : "password"}
+              placeholder="••••••••"
               value={password}
               minLength={6}
               onChange={(e) => { setPassword(e.target.value); setError(""); }}
-              required 
+              required
               disabled={loginMutation.isPending}
             />
             <button
@@ -224,7 +224,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <Button type="submit" className="w-full mt-1" disabled={loginMutation.isPending}>
+        <Button type="submit" className="w-full mt-1" loading={loginMutation.isPending}>
           {loginMutation.isPending ? "Signing in…" : "Sign in"}
         </Button>
       </form>

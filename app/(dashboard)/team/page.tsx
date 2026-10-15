@@ -197,7 +197,7 @@ export default function TeamPerformancePage() {
       {/* Header Banner */}
       <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
             <Users2 size={13} /> Performance oversight
           </p>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">Team Performance</h1>
@@ -210,7 +210,7 @@ export default function TeamPerformancePage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="flex items-center gap-3.5 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary">
             <Users2 size={20} />
           </div>
           <div className="min-w-0">
@@ -257,7 +257,7 @@ export default function TeamPerformancePage() {
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search by name or email..."
-                className="h-9 w-full pl-9 pr-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full pl-9 pr-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
           </div>
@@ -267,7 +267,7 @@ export default function TeamPerformancePage() {
             <select
               value={roleFilter}
               onChange={(event) => setRoleFilter(event.target.value as RoleFilter)}
-              className="h-9 w-full px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 w-full px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">All Roles</option>
               <option value="sales_rep">Sales Representatives</option>
@@ -281,7 +281,7 @@ export default function TeamPerformancePage() {
             <select
               value={activeFilter}
               onChange={(event) => setActiveFilter(event.target.value as ActiveFilter)}
-              className="h-9 w-full px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 w-full px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">All Statuses</option>
               <option value="active">Active Only</option>
@@ -294,7 +294,7 @@ export default function TeamPerformancePage() {
             <select
               value={stageFilter}
               onChange={(event) => setStageFilter(event.target.value as StageFilter)}
-              className="h-9 w-full px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 w-full px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">All Stages</option>
               {LEAD_STATUSES.map((status) => (
@@ -315,7 +315,7 @@ export default function TeamPerformancePage() {
             <select
               value={reportPeriod}
               onChange={(event) => setReportPeriod(event.target.value as ReportPeriod)}
-              className="h-8 px-2.5 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-8 px-2.5 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="current_month">Current Month</option>
               <option value="last_3_months">Last 3 Months</option>
@@ -328,14 +328,14 @@ export default function TeamPerformancePage() {
                   type="month"
                   value={reportFromMonth}
                   onChange={(event) => setReportFromMonth(event.target.value)}
-                  className="h-8 px-2 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500"
+                  className="h-8 px-2 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-primary"
                 />
                 <span className="text-slate-400 text-xs">to</span>
                 <input
                   type="month"
                   value={reportToMonth}
                   onChange={(event) => setReportToMonth(event.target.value)}
-                  className="h-8 px-2 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500"
+                  className="h-8 px-2 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-primary"
                 />
               </>
             )}
@@ -359,7 +359,7 @@ export default function TeamPerformancePage() {
               type="button"
               onClick={handleDownloadAllSalesReps}
               disabled={!canDownloadReports || downloadCombinedReport.isPending || isCustomRangeInvalid}
-              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-md bg-indigo-600 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-2xs"
+              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-md bg-primary text-xs font-medium text-white hover:bg-primary-hover shadow-sm shadow-primary/20 disabled:opacity-50 transition-colors"
               title={!canDownloadReports ? "Report export privileges required" : "Export combined sales rep report"}
             >
               <Download size={13} />
@@ -414,11 +414,11 @@ export default function TeamPerformancePage() {
                         href={`/team/${user._id}`}
                         className="flex items-center gap-3"
                       >
-                        <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700 font-semibold text-xs shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-primary-light border border-primary/20 flex items-center justify-center text-primary font-semibold text-xs shrink-0">
                           {user.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-semibold text-slate-900 text-xs group-hover:text-indigo-600 transition-colors truncate">
+                          <p className="font-semibold text-slate-900 text-xs group-hover:text-primary transition-colors truncate">
                             {user.name}
                           </p>
                           <p className="text-[11px] text-slate-500 truncate mt-0.5">{user.email}</p>
@@ -484,7 +484,7 @@ export default function TeamPerformancePage() {
                         </button>
                         <Link
                           href={`/team/${user._id}`}
-                          className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
+                          className="p-1.5 rounded-md border border-slate-200 text-slate-500 hover:border-primary/30 hover:bg-primary-light hover:text-primary transition-colors"
                           title="Open detailed rep profile"
                         >
                           <Eye size={14} />

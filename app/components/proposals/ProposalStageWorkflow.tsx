@@ -65,7 +65,7 @@ export function ProposalStageWorkflow({
                     : isAcceptedStep
                     ? "border-emerald-300 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-100"
                     : isCurrent
-                    ? "border-indigo-400 bg-indigo-50/80 text-indigo-900 ring-2 ring-indigo-100"
+                    ? "border-primary bg-primary-light text-primary ring-2 ring-primary/20"
                     : isDone
                     ? "border-emerald-200 bg-emerald-50/60 text-emerald-800"
                     : "border-slate-200 bg-slate-50 text-slate-500"
@@ -78,7 +78,7 @@ export function ProposalStageWorkflow({
                       : isAcceptedStep || isDone
                       ? "bg-emerald-600 text-white"
                       : isCurrent
-                      ? "bg-indigo-600 text-white"
+                      ? "bg-primary text-white"
                       : "bg-white text-slate-500 ring-1 ring-slate-200"
                   }`}
                 >
@@ -119,7 +119,7 @@ export function ProposalStageWorkflow({
                 <button
                   type="button"
                   onClick={() => onOpenAction("send")}
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700"
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-primary-hover"
                 >
                   <Send size={13} /> Review & Send Proposal
                 </button>
@@ -208,7 +208,7 @@ export function ProposalStageWorkflow({
             <button
               type="button"
               onClick={onOpenEditRevision}
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-primary-hover"
             >
               <Plus size={13} /> Prepare Revised Proposal
             </button>

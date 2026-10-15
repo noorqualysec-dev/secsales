@@ -140,8 +140,8 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
     },
     info: {
       bg: "bg-white",
-      border: "border-indigo-200 shadow-lg shadow-indigo-500/5",
-      iconColor: "text-indigo-600 bg-indigo-50",
+      border: "border-primary/20 shadow-lg shadow-primary/5",
+      iconColor: "text-primary bg-primary-light",
       Icon: Info,
     },
   };

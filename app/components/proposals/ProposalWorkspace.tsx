@@ -37,7 +37,7 @@ import type {
 const EMPTY_REVISIONS: ProposalRevision[] = [];
 const EMPTY_PROPOSAL_EVENTS: ProposalNegotiationEvent[] = [];
 const BUTTON_CLASS =
-  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:bg-primary-light hover:text-primary disabled:cursor-not-allowed disabled:opacity-50";
 
 function timestamp(value: number | string | Date | undefined): number {
   if (value === undefined) return 0;
@@ -88,7 +88,7 @@ function SectionHeading({
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">{icon}</span>
+        <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-primary-light text-primary">{icon}</span>
         <div>
           <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
           {caption && <p className="mt-1 text-xs text-slate-500">{caption}</p>}
@@ -106,7 +106,7 @@ function Detail({ label, value, icon, href }: { label: string; value: string; ic
       <div className="min-w-0">
         <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">{label}</p>
         {href ? (
-          <a href={href} className="mt-0.5 block truncate text-xs font-medium text-indigo-700 hover:underline">{value}</a>
+          <a href={href} className="mt-0.5 block truncate text-xs font-medium text-primary hover:underline">{value}</a>
         ) : (
           <p className="mt-0.5 truncate text-xs font-medium text-slate-800">{value}</p>
         )}
@@ -224,12 +224,12 @@ export function ProposalWorkspace({
             <Link
               href={proposalsHref}
               aria-label="Back to proposals"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:border-primary/30 hover:text-primary"
             >
               <ArrowLeft size={16} />
             </Link>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">Proposal workspace</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">Proposal workspace</p>
               <h1 className="truncate text-xl font-semibold tracking-tight text-slate-900">
                 #{proposal._id.slice(-8).toUpperCase()} · {lead.firstName} {lead.lastName}
               </h1>
@@ -255,7 +255,7 @@ export function ProposalWorkspace({
             )}
             <Link
               href={leadWorkspaceHref}
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-primary/20 bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/20"
             >
               <UserRound size={13} />
               Open Lead Workspace
@@ -267,14 +267,14 @@ export function ProposalWorkspace({
         {/* Lead Connection Banner */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
           <div className="flex items-center gap-2 text-slate-600">
-            <UserRound size={14} className="text-indigo-600" />
+            <UserRound size={14} className="text-primary" />
             <span>Associated Lead: <strong>{lead.firstName} {lead.lastName}</strong> {lead.company ? `(${lead.company})` : ""}</span>
             <span className="text-slate-300">·</span>
             <span className="text-slate-500">Pipeline Stage: <strong>{currentLeadStage}</strong></span>
           </div>
           <Link
             href={leadWorkspaceHref}
-            className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
           >
             Go to lead view page <ChevronRight size={13} />
           </Link>
@@ -341,7 +341,7 @@ export function ProposalWorkspace({
                 <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">Testing Scope</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {testingScope.map((scope) => (
-                    <span key={scope} className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700">
+                    <span key={scope} className="rounded-md border border-primary/20 bg-primary-light px-2 py-1 text-xs font-medium text-primary">
                       {scope}
                     </span>
                   ))}
@@ -378,11 +378,11 @@ export function ProposalWorkspace({
                   {[...revisions].sort((a, b) => b.revisionNumber - a.revisionNumber).map((rev) => {
                     const isCurrent = rev._id === proposal.currentRevision?._id || rev.revisionNumber === currentRevision?.revisionNumber;
                     return (
-                      <li key={rev._id} className={`rounded-xl border p-4 transition ${isCurrent ? "border-indigo-300 bg-indigo-50/30 ring-1 ring-indigo-100" : "border-slate-200 bg-white"}`}>
+                      <li key={rev._id} className={`rounded-xl border p-4 transition ${isCurrent ? "border-primary/40 bg-primary-light/30 ring-1 ring-primary/20" : "border-slate-200 bg-white"}`}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-semibold text-slate-900">Revision {rev.revisionNumber}</span>
-                            {isCurrent && <span className="rounded-md bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold text-white">Active</span>}
+                            {isCurrent && <span className="rounded-md bg-primary px-2 py-0.5 text-[10px] font-semibold text-white">Active</span>}
                           </div>
                           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">Status at creation: {rev.statusAtCreation}</span>
                         </div>
@@ -427,7 +427,7 @@ export function ProposalWorkspace({
                 <ol className="relative space-y-4 before:absolute before:bottom-3 before:left-[11px] before:top-3 before:w-px before:bg-slate-200">
                   {[...proposalEvents].sort((a, b) => timestamp(b.occurredAt) - timestamp(a.occurredAt)).map((event) => (
                     <li key={event._id} className="relative pl-8">
-                      <span className="absolute left-0 top-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-indigo-200 bg-white text-indigo-700">
+                      <span className="absolute left-0 top-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-primary/20 bg-white text-primary">
                         <MessageSquare size={12} />
                       </span>
                       <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
@@ -522,7 +522,7 @@ export function ProposalWorkspace({
               <div className="pt-2">
                 <Link
                   href={leadWorkspaceHref}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2.5 text-center text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-2.5 text-center text-xs font-semibold text-white shadow-xs transition hover:bg-primary-hover"
                 >
                   <UserRound size={14} />
                   Open Full Lead Workspace

@@ -229,7 +229,7 @@ export function ProfileSection({ workspaceType = "sales" }: ProfileSectionProps)
         <p className="text-xs text-slate-500 mb-4">{error?.message || "An error occurred while loading your profile."}</p>
         <button
           onClick={() => refetch()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-medium transition"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary-hover shadow-sm shadow-primary/20 text-white rounded-lg text-xs font-medium transition"
         >
           <RefreshCw size={13} /> Try again
         </button>
@@ -242,7 +242,7 @@ export function ProfileSection({ workspaceType = "sales" }: ProfileSectionProps)
       {/* ── Header Banner (Clean, Minimal, Professional) ───────────── */}
       <header className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+          <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
             <UserCheck size={13} /> Account settings
           </p>
           <h1 className="text-lg font-semibold tracking-tight text-slate-900">
@@ -254,7 +254,7 @@ export function ProfileSection({ workspaceType = "sales" }: ProfileSectionProps)
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700 font-semibold text-xs shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-primary-light border border-primary/20 flex items-center justify-center text-primary font-semibold text-xs shrink-0">
             {initials}
           </div>
           <div className="flex flex-col min-w-0">
@@ -262,7 +262,7 @@ export function ProfileSection({ workspaceType = "sales" }: ProfileSectionProps)
               {profile?.name || "User"}
             </span>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary-light text-primary border border-primary/20">
                 {roleLabel}
               </span>
               {profile?.isActive && (
@@ -282,7 +282,7 @@ export function ProfileSection({ workspaceType = "sales" }: ProfileSectionProps)
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 pb-3 mb-4 border-b border-slate-100">
-              <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-primary-light border border-primary/20 flex items-center justify-center text-primary shrink-0">
                 <UserIcon size={14} />
               </div>
               <div>
@@ -329,7 +329,7 @@ export function ProfileSection({ workspaceType = "sales" }: ProfileSectionProps)
                   }}
                   required
                   maxLength={60}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-600 transition"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
                   placeholder="Enter full name"
                 />
               </div>
@@ -382,7 +382,7 @@ export function ProfileSection({ workspaceType = "sales" }: ProfileSectionProps)
               type="submit"
               form="profile-name-form"
               disabled={updateProfileMutation.isPending || name.trim() === profile?.name}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-medium transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover shadow-sm shadow-primary/20 disabled:opacity-50 text-white text-xs font-medium transition"
             >
               {updateProfileMutation.isPending ? (
                 <>
@@ -453,7 +453,7 @@ export function ProfileSection({ workspaceType = "sales" }: ProfileSectionProps)
                     required
                     autoComplete="current-password"
                     placeholder="Enter current password"
-                    className="w-full rounded-lg border border-slate-200 bg-white pl-3 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-600 transition"
+                    className="w-full rounded-lg border border-slate-200 bg-white pl-3 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
                   />
                   <button
                     type="button"
@@ -485,7 +485,7 @@ export function ProfileSection({ workspaceType = "sales" }: ProfileSectionProps)
                     required
                     autoComplete="new-password"
                     placeholder="Enter new password"
-                    className="w-full rounded-lg border border-slate-200 bg-white pl-3 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-600 transition"
+                    className="w-full rounded-lg border border-slate-200 bg-white pl-3 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
                   />
                   <button
                     type="button"
@@ -517,7 +517,7 @@ export function ProfileSection({ workspaceType = "sales" }: ProfileSectionProps)
                     required
                     autoComplete="new-password"
                     placeholder="Confirm new password"
-                    className="w-full rounded-lg border border-slate-200 bg-white pl-3 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-600 transition"
+                    className="w-full rounded-lg border border-slate-200 bg-white pl-3 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
                   />
                   <button
                     type="button"

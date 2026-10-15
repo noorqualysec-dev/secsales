@@ -89,7 +89,7 @@ export function RBACManager() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1 rounded-md bg-indigo-50 text-indigo-600">
+            <span className="p-1 rounded-md bg-primary-light text-primary">
               <ShieldCheck size={16} />
             </span>
             <h2 className="text-base font-semibold text-slate-900 tracking-tight">
@@ -115,7 +115,7 @@ export function RBACManager() {
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors"
           >
             <Save size={14} />
             {isSaving ? "Saving to DB…" : "Save to Database"}
@@ -130,7 +130,7 @@ export function RBACManager() {
           onClick={() => setActiveTab("modules")}
           className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
             activeTab === "modules"
-              ? "bg-indigo-50 text-indigo-700"
+              ? "bg-primary-light text-primary border border-primary/20"
               : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
           }`}
         >
@@ -141,7 +141,7 @@ export function RBACManager() {
           onClick={() => setActiveTab("actions")}
           className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
             activeTab === "actions"
-              ? "bg-indigo-50 text-indigo-700"
+              ? "bg-primary-light text-primary border border-primary/20"
               : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
           }`}
         >
@@ -195,7 +195,7 @@ export function RBACManager() {
                               type="checkbox"
                               checked={isChecked}
                               onChange={() => toggleModule(role.id, item.id)}
-                              className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                              className="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary cursor-pointer"
                             />
                           )}
                         </td>
@@ -249,7 +249,7 @@ export function RBACManager() {
                             type="checkbox"
                             checked={isChecked}
                             onChange={() => togglePermission(role.id, perm.id)}
-                            className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                            className="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary cursor-pointer"
                           />
                         )}
                       </td>

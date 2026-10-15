@@ -265,7 +265,7 @@ function ImportModal({ onClose, onImport, isImporting, result }: {
                   </p>
                 )}
               </div>
-              <button onClick={onClose} className="px-8 py-4 bg-indigo-600 text-white rounded-2xl font-extrabold text-xs uppercase tracking-widest hover:bg-slate-900 transition active:scale-95">
+              <button onClick={onClose} className="px-8 py-4 bg-primary text-white rounded-2xl font-extrabold text-xs uppercase tracking-widest hover:bg-primary-hover transition active:scale-95 shadow-lg shadow-primary/20">
                 Done
               </button>
             </div>
@@ -276,14 +276,14 @@ function ImportModal({ onClose, onImport, isImporting, result }: {
                 onClick={() => fileRef.current?.click()}
                 onDragOver={e => e.preventDefault()}
                 onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
-                className="border-2 border-dashed border-slate-200 rounded-3xl p-10 text-center cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-all group"
+                className="border-2 border-dashed border-slate-200 rounded-3xl p-10 text-center cursor-pointer hover:border-primary/50 hover:bg-primary-light/30 transition-all group"
               >
-                <Upload size={32} className="mx-auto text-slate-300 group-hover:text-indigo-500 mb-3 transition" />
+                <Upload size={32} className="mx-auto text-slate-300 group-hover:text-primary mb-3 transition" />
                 {fileName ? (
                   <p className="font-extrabold text-slate-700 text-sm">{fileName}</p>
                 ) : (
                   <>
-                    <p className="font-extrabold text-slate-500">Drop your CSV here or <span className="text-indigo-600">click to browse</span></p>
+                    <p className="font-extrabold text-slate-500">Drop your CSV here or <span className="text-primary font-bold">click to browse</span></p>
                     <p className="text-xs text-slate-400 mt-1">CSV files only.</p>
                   </>
                 )}
@@ -298,7 +298,7 @@ function ImportModal({ onClose, onImport, isImporting, result }: {
                   <p className="text-[11px] text-slate-400 mt-0.5">Pre-formatted CSV with the correct column headers</p>
                 </div>
                 <button onClick={downloadTemplate}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-extrabold text-slate-600 hover:text-indigo-600 hover:border-indigo-300 transition shadow-sm">
+                  className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-extrabold text-slate-600 hover:text-primary hover:border-primary/30 transition shadow-sm">
                   <Download size={14} /> Template
                 </button>
               </div>
@@ -382,7 +382,7 @@ function ImportModal({ onClose, onImport, isImporting, result }: {
                 if (!selectedFile) return;
                 onImport(selectedFile);
               }}
-              className="flex-1 px-8 py-4 rounded-2xl bg-indigo-600 text-white font-extrabold text-xs uppercase tracking-widest hover:bg-slate-800 transition active:scale-95 shadow-xl shadow-indigo-500/10 disabled:opacity-40"
+              className="flex-1 px-8 py-4 rounded-2xl bg-primary text-white font-extrabold text-xs uppercase tracking-widest hover:bg-primary-hover transition active:scale-95 shadow-xl shadow-primary/20 disabled:opacity-40"
             >
               {isImporting ? "Importing..." : `Import ${validRows.length} Lead${validRows.length !== 1 ? "s" : ""} →`}
             </button>
@@ -528,7 +528,7 @@ export default function LeadsPage() {
           <button
             type="button"
             onClick={() => setViewMode("rep")}
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg shadow-2xs hover:bg-indigo-100 transition-colors"
+            className="text-xs font-semibold text-primary hover:text-primary-hover bg-primary-light border border-primary/20 px-3 py-1.5 rounded-lg shadow-2xs hover:bg-primary-light/80 transition-colors"
           >
             Switch to Personal Pipeline View →
           </button>
@@ -548,7 +548,7 @@ export default function LeadsPage() {
           <button
             type="button"
             onClick={() => setViewMode("system")}
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg shadow-2xs hover:bg-indigo-100 transition-colors"
+            className="text-xs font-semibold text-primary hover:text-primary-hover bg-primary-light border border-primary/20 px-3 py-1.5 rounded-lg shadow-2xs hover:bg-primary-light/80 transition-colors"
           >
             ← Switch to System-wide Leads Oversight
           </button>
@@ -578,7 +578,7 @@ export default function LeadsPage() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-2">
-              <Users size={14} className="text-indigo-600" /> Lead workspace
+              <Users size={14} className="text-primary" /> Lead workspace
             </p>
             <p className="text-xl font-semibold text-slate-900 tracking-tight">
               Leads <span className="text-slate-500 font-normal">({filteredLeads.length})</span>
@@ -588,19 +588,19 @@ export default function LeadsPage() {
             <button
               onClick={() => exportLeadsToCSV(leads)}
               disabled={leads.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:text-primary disabled:opacity-40"
             >
               <Download size={15} /> Export CSV
             </button>
             <button
               onClick={() => setImportModal({ open: true, result: null })}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:text-primary"
             >
               <Upload size={15} /> Import CSV
             </button>
             <button
               onClick={() => setModal({ open: true })}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-700"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-white transition hover:bg-primary-hover"
             >
               <Plus size={16} /> Add Lead
             </button>
@@ -615,7 +615,7 @@ export default function LeadsPage() {
                 value={nameFilter}
                 onChange={(e) => updateQueryParams({ name: e.target.value || null }, { resetPage: true })}
                 placeholder="Search by name, email, or company"
-                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
             <div>
@@ -627,7 +627,7 @@ export default function LeadsPage() {
                   const value = e.target.value;
                   updateQueryParams({ date: value || null, month: value ? null : monthFilter || null }, { resetPage: true });
                 }}
-                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
             <div>
@@ -639,7 +639,7 @@ export default function LeadsPage() {
                   const value = e.target.value;
                   updateQueryParams({ month: value || null, date: value ? null : dateFilter || null }, { resetPage: true });
                 }}
-                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
             <div>
@@ -647,7 +647,7 @@ export default function LeadsPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => updateQueryParams({ status: e.target.value || null }, { resetPage: true })}
-                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="">All Statuses</option>
                 {PIPELINE_LEAD_STATUSES.map((status) => (
@@ -662,7 +662,7 @@ export default function LeadsPage() {
               <select
                 value={sortOption}
                 onChange={(e) => updateQueryParams({ sort: e.target.value === "created_desc" ? null : e.target.value }, { resetPage: true })}
-                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="created_desc">Newest First</option>
                 <option value="created_asc">Oldest First</option>
@@ -678,7 +678,7 @@ export default function LeadsPage() {
             {hasActiveFilters && (
               <button
                 onClick={() => updateQueryParams({ name: null, status: null, date: null, month: null, sort: null, page: null })}
-                className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700"
+                className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:text-primary"
               >
                 Clear Filters
               </button>
@@ -745,7 +745,7 @@ export default function LeadsPage() {
                               ? "bg-emerald-50 text-emerald-600 border-emerald-100"
                               : outcome === "lost"
                                 ? "bg-rose-50 text-rose-600 border-rose-100"
-                                : "bg-indigo-50 text-indigo-600 border-indigo-100"
+                                : "bg-primary-light text-primary border-primary/20"
                           }`}>
                             {lead.firstName[0]}
                           </div>
@@ -760,7 +760,7 @@ export default function LeadsPage() {
                           {lead.company ? (
                             <Link
                               href={`/companies/${encodeURIComponent(lead.company.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""))}`}
-                              className="text-xs font-medium text-slate-800 transition hover:text-indigo-700"
+                              className="text-xs font-medium text-slate-800 transition hover:text-primary"
                             >
                               {lead.company}
                             </Link>
@@ -793,7 +793,7 @@ export default function LeadsPage() {
                         <div className="flex items-center justify-end gap-1">
                           <Link
                             href={`/leads/${lead._id}`}
-                            className="rounded-md border border-slate-200 p-1.5 text-slate-500 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                            className="rounded-md border border-slate-200 p-1.5 text-slate-500 transition hover:border-primary/30 hover:bg-primary-light hover:text-primary"
                             title="View Full Journey"
                           >
                             <Eye size={16} />
@@ -801,7 +801,7 @@ export default function LeadsPage() {
                           <button
                             onClick={() => setModal({ open: true, lead })}
                             aria-label={`Edit ${leadFullName(lead)}`}
-                            className="rounded-md border border-slate-200 p-1.5 text-slate-500 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                            className="rounded-md border border-slate-200 p-1.5 text-slate-500 transition hover:border-primary/30 hover:bg-primary-light hover:text-primary"
                           >
                             <Pencil size={16} />
                           </button>
@@ -829,7 +829,7 @@ export default function LeadsPage() {
                   <button
                     onClick={() => updateQueryParams({ page: safePage <= 2 ? null : String(safePage - 1) })}
                     disabled={safePage === 1}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 disabled:opacity-40"
+                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:text-primary disabled:opacity-40"
                   >
                     Prev
                   </button>
@@ -839,8 +839,8 @@ export default function LeadsPage() {
                       onClick={() => updateQueryParams({ page: pageNum === 1 ? null : String(pageNum) })}
                       className={`h-8 min-w-8 rounded-md border px-2 text-xs font-medium transition ${
                         pageNum === safePage
-                          ? "bg-indigo-600 text-white border-indigo-600"
-                          : "bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-600"
+                          ? "bg-primary text-white border-primary"
+                          : "bg-white text-slate-600 border-slate-200 hover:border-primary/30 hover:text-primary"
                       }`}
                     >
                       {pageNum}
@@ -849,7 +849,7 @@ export default function LeadsPage() {
                   <button
                     onClick={() => updateQueryParams({ page: String(Math.min(totalPages, safePage + 1)) })}
                     disabled={safePage === totalPages}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 disabled:opacity-40"
+                    className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:text-primary disabled:opacity-40"
                   >
                     Next
                   </button>

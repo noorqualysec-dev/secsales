@@ -89,7 +89,7 @@ function getErrorMessage(error: unknown): string {
 const STAGE_COLORS: Record<string, string> = {
   "Lead Captured": "bg-slate-500",
   "Discovery Call Scheduled": "bg-blue-500",
-  "Requirement Gathering": "bg-indigo-500",
+  "Requirement Gathering": "bg-primary",
   "Proposal Sent": "bg-amber-500",
   "Negotiation": "bg-orange-500",
   "Won": "bg-emerald-500",
@@ -150,8 +150,8 @@ const KanbanCardContent = memo(({
       role="group"
       aria-label={`Lead card: ${leadName}, ${column}`}
       className={`group relative w-full rounded-lg border bg-white p-4 shadow-sm transition-[border-color,box-shadow] ${
-        isDragging ? "border-indigo-300 opacity-30" : "border-slate-200 hover:border-indigo-200 hover:shadow-md"
-      } ${isOverlay ? "w-[300px] border-indigo-400 shadow-xl ring-2 ring-indigo-200" : ""}`}
+        isDragging ? "border-primary/40 opacity-30" : "border-slate-200 hover:border-primary/30 hover:shadow-md"
+      } ${isOverlay ? "w-[300px] border-primary shadow-xl ring-2 ring-primary/20" : ""}`}
     >
       <div className="mb-3 flex items-start justify-between gap-2">
         <Link
@@ -165,7 +165,7 @@ const KanbanCardContent = memo(({
             {lead.firstName?.[0] || "L"}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-slate-900 group-hover:text-indigo-700">{leadName || "Unnamed lead"}</span>
+            <span className="block truncate text-sm font-semibold text-slate-900 group-hover:text-primary">{leadName || "Unnamed lead"}</span>
             <span className="mt-0.5 block truncate text-xs text-slate-500">{lead.company || "Company not set"}</span>
           </span>
         </Link>
@@ -175,7 +175,7 @@ const KanbanCardContent = memo(({
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => event.stopPropagation()}
             aria-label={`View ${leadName} details`}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-indigo-50 hover:text-indigo-700"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-primary-light hover:text-primary"
           >
             <Eye size={15} />
           </Link>
@@ -203,26 +203,26 @@ const KanbanCardContent = memo(({
               type="button"
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => { event.stopPropagation(); onScheduleMeeting?.(lead); }}
-              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-primary/30 hover:bg-primary-light hover:text-primary"
             ><CalendarPlus size={13} /> Meeting</button>
             <button
               type="button"
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => { event.stopPropagation(); onCreateTask?.(lead); }}
-              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-primary/30 hover:bg-primary-light hover:text-primary"
             ><ClipboardList size={13} /> Task</button>
             <button
               type="button"
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => { event.stopPropagation(); onCreateNote?.(lead); }}
-              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-primary/30 hover:bg-primary-light hover:text-primary"
             ><StickyNote size={13} /> Note</button>
             {isProposalStage && (
               <Link
                 href={`/leads/${lead._id}#proposal-history`}
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={(event) => event.stopPropagation()}
-                className="inline-flex min-h-8 items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] font-medium text-indigo-700 hover:bg-indigo-100"
+                className="inline-flex min-h-8 items-center gap-1 rounded-md border border-primary/20 bg-primary-light px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20"
               ><FileText size={13} /> Proposal</Link>
             )}
           </div>
@@ -466,7 +466,7 @@ function OutcomeModal({
   const [latestRemark, setLatestRemark] = useState("");
   const [lostReason, setLostReason] = useState(lead.lostReason ?? "");
   const [error, setError] = useState("");
-  const inputCls = "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all";
+  const inputCls = "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold focus:ring-4 focus:ring-primary/20 focus:border-primary transition-all";
 
   const submit = () => {
     setError("");
@@ -507,7 +507,7 @@ function OutcomeModal({
             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Outcome</label>
             <div className="grid grid-cols-3 gap-3">
               {[
-                { key: "open", label: "Open", cls: "border-indigo-500 bg-indigo-50 text-indigo-700" },
+                { key: "open", label: "Open", cls: "border-primary bg-primary-light text-primary" },
                 { key: "won", label: "Won", cls: "border-emerald-500 bg-emerald-50 text-emerald-700" },
                 { key: "lost", label: "Lost", cls: "border-rose-500 bg-rose-50 text-rose-700" },
               ].map((item) => {
@@ -555,7 +555,7 @@ function OutcomeModal({
             />
           </div>
           {error && <p className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-600">{error}</p>}
-          <button type="button" onClick={submit} disabled={isSaving} className="w-full py-4 bg-indigo-600 hover:bg-slate-900 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl shadow-indigo-500/10 disabled:opacity-50">
+          <button type="button" onClick={submit} disabled={isSaving} className="w-full py-4 bg-primary hover:bg-primary-hover text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl shadow-primary/20 disabled:opacity-50">
             {isSaving ? "Saving..." : "Save Update"}
           </button>
         </div>
@@ -728,7 +728,7 @@ export default function KanbanPage() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
           <p className="text-[10px] font-black text-slate-400 tracking-[0.2em] animate-pulse uppercase">Activating Performance Engine...</p>
         </div>
       </div>
@@ -905,7 +905,7 @@ export default function KanbanPage() {
       {/* Kanban Header */}
       <header className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600"><LayoutDashboard size={13} /> Sales workspace</p>
+          <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary"><LayoutDashboard size={13} /> Sales workspace</p>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">Lead pipeline</h1>
           <p className="mt-1 text-xs text-slate-500">Drag cards between stages. Use the quick actions to follow up with each lead.</p>
         </div>
@@ -919,7 +919,7 @@ export default function KanbanPage() {
               placeholder="Search leads"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 sm:w-64"
+              className="h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 sm:w-64"
             />
           </div>
         </div>

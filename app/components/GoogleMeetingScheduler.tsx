@@ -221,7 +221,7 @@ export const GoogleMeetingScheduler = ({
                   type="button"
                   onClick={() => connect(true)}
                   disabled={isConnecting}
-                  className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-indigo-700 transition"
+                  className="rounded-lg bg-primary px-2.5 py-1 text-xs font-bold text-white hover:bg-primary-hover transition shadow-sm shadow-primary/20"
                 >
                   {isConnecting ? "Connecting..." : "Connect Google"}
                 </button>

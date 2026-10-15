@@ -105,7 +105,7 @@ function ProposalModal({
 }) {
   const [form, setForm] = useState(initial);
   const inputClass =
-    "w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100";
+    "w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
 
   function toggleScope(scope: string) {
     setForm((current) => ({
@@ -192,8 +192,8 @@ function ProposalModal({
                     onClick={() => toggleScope(scope)}
                     className={`rounded-full border px-2.5 py-1 text-xs transition ${
                       selected
-                        ? "border-indigo-600 bg-indigo-600 text-white"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300"
+                        ? "border-primary bg-primary text-white"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-primary/30"
                     }`}
                   >
                     {scope}
@@ -232,7 +232,7 @@ function ProposalModal({
             <button
               type="submit"
               disabled={isSaving || form.testingScope.length === 0}
-              className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-2 text-xs font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSaving ? "Saving…" : "Save draft revision"}
             </button>
@@ -385,7 +385,7 @@ export default function ProposalsPage() {
       <div className="mx-auto max-w-[1440px] space-y-5 pb-8">
         <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600"><FileText size={13} /> Sales workspace</p>
+            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary"><FileText size={13} /> Sales workspace</p>
             <h1 className="text-xl font-semibold tracking-tight text-slate-900">Proposals</h1>
             <p className="mt-1 text-sm text-slate-600">
               Prepare offers, track customer decisions, and manage revisions in one place.
@@ -396,7 +396,7 @@ export default function ProposalsPage() {
               type="button"
               disabled={leadsWithoutProposal.length === 0}
               onClick={() => openEditor()}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus size={15} /> New proposal
             </button>
@@ -433,7 +433,7 @@ export default function ProposalsPage() {
               <div className="grid gap-3 sm:grid-cols-[minmax(220px,1fr)_220px] sm:items-end">
                 <label>
                   <span className="mb-1.5 block text-xs font-medium text-slate-600">Search proposals</span>
-                  <span className="flex h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 shadow-sm transition focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100">
+                  <span className="flex h-10 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 shadow-sm transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
                     <Search size={15} className="shrink-0 text-slate-400" />
                     <input
                       type="search"
@@ -449,7 +449,7 @@ export default function ProposalsPage() {
                   <select
                     value={statusFilter}
                     onChange={(event) => setStatusFilter(event.target.value as ProposalStatus | "All")}
-                    className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                    className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 shadow-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="All">All statuses</option>
                     <option value="Draft">Draft</option>
@@ -468,7 +468,7 @@ export default function ProposalsPage() {
                   <button
                     type="button"
                     onClick={() => { setSearch(""); setStatusFilter("All"); }}
-                    className="text-xs font-medium text-indigo-700 hover:text-indigo-900"
+                    className="text-xs font-medium text-primary hover:underline"
                   >
                     Clear filters
                   </button>
@@ -484,14 +484,14 @@ export default function ProposalsPage() {
           </div>
         ) : proposals.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-12 text-center">
-            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-600"><FileText size={21} /></div>
+            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary-light text-primary"><FileText size={21} /></div>
             <p className="text-sm font-semibold text-slate-900">Your proposals will appear here</p>
             <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">Create a proposal from an open lead when you are ready to define the offer and testing scope.</p>
             <button
               type="button"
               disabled={leadsWithoutProposal.length === 0}
               onClick={() => openEditor()}
-              className="mt-4 inline-flex min-h-9 items-center gap-2 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-4 inline-flex min-h-9 items-center gap-2 rounded-md bg-primary px-3.5 py-2 text-xs font-medium text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus size={14} /> Create first proposal
             </button>
@@ -501,7 +501,7 @@ export default function ProposalsPage() {
             <Search className="mx-auto mb-2 text-slate-400" size={22} />
             <p className="text-sm font-medium text-slate-800">No matching proposals</p>
             <p className="mt-1 text-xs text-slate-500">Try a different search term or status.</p>
-            <button type="button" onClick={() => { setSearch(""); setStatusFilter("All"); }} className="mt-3 text-xs font-medium text-indigo-700 hover:text-indigo-900">
+            <button type="button" onClick={() => { setSearch(""); setStatusFilter("All"); }} className="mt-3 text-xs font-medium text-primary hover:underline">
               Clear filters
             </button>
           </div>
@@ -570,7 +570,7 @@ export default function ProposalsPage() {
                     <div className="flex flex-wrap content-start gap-2 border-t border-slate-100 pt-3 lg:max-w-[330px] lg:justify-end lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
                       <Link
                         href={`/proposals/${proposal._id}`}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-primary/20 bg-primary-light px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10"
                       >
                         <FileText size={13} /> View details
                       </Link>
@@ -588,7 +588,7 @@ export default function ProposalsPage() {
                           type="button"
                           disabled={sendProposal.isPending}
                           onClick={() => confirmSend(proposal)}
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-white hover:bg-primary-hover disabled:opacity-50"
                         >
                           <Send size={13} /> Confirm send
                         </button>

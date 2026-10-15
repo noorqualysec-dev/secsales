@@ -93,7 +93,7 @@ export function UserManagementTable() {
       {/* Header Banner */}
       <header className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
             <ShieldCheck size={13} /> Access governance
           </p>
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">User Management</h1>
@@ -109,7 +109,7 @@ export function UserManagementTable() {
                 setShowProvisionModal(true);
                 setProvisionError("");
               }}
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-indigo-600 px-3.5 text-xs font-medium text-white hover:bg-indigo-700 transition-colors shadow-2xs"
+              className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3.5 text-xs font-medium text-white hover:bg-primary-hover transition-colors shadow-2xs"
             >
               <UserPlus size={15} /> Add team member
             </button>
@@ -126,7 +126,7 @@ export function UserManagementTable() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by team member name or email..."
-              className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -134,7 +134,7 @@ export function UserManagementTable() {
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">All roles ({users.length})</option>
               <option value="sales_rep">Sales Representatives</option>
@@ -181,7 +181,7 @@ export function UserManagementTable() {
                         <div
                           className={`w-9 h-9 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0 ${
                             u.role === "admin"
-                              ? "bg-indigo-50 border border-indigo-100 text-indigo-700"
+                              ? "bg-primary-light border border-primary/20 text-primary"
                               : u.role === "manager"
                               ? "bg-purple-50 border border-purple-100 text-purple-700"
                               : "bg-slate-100 border border-slate-200 text-slate-600"
@@ -193,7 +193,7 @@ export function UserManagementTable() {
                           <p className="text-xs font-semibold text-slate-900 truncate flex items-center gap-2">
                             {u.name}
                             {isSelf && (
-                              <span className="text-[10px] font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-100">
+                              <span className="text-[10px] font-medium text-primary bg-primary-light px-1.5 py-0.2 rounded border border-primary/20">
                                 You
                               </span>
                             )}
@@ -209,7 +209,7 @@ export function UserManagementTable() {
                           disabled={!canManageUsers || isUpdating || (isSelf && u.role === "admin")}
                           value={u.role}
                           onChange={(e) => handleRoleChange(u._id, e.target.value)}
-                          className="w-full appearance-none bg-white hover:bg-slate-50 border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50 pr-8 transition-colors"
+                          className="w-full appearance-none bg-white hover:bg-slate-50 border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer disabled:opacity-50 pr-8 transition-colors"
                         >
                           <option value="sales_rep">Sales Representative</option>
                           <option value="manager">Manager</option>

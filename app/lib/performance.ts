@@ -130,7 +130,7 @@ export function formatRoleLabel(role: User["role"]): string {
 }
 
 export function formatRoleBadgeColor(role: User["role"]): string {
-  if (role === "admin") return "bg-indigo-50 text-indigo-700 border-indigo-200";
+  if (role === "admin") return "bg-primary-light text-primary border-primary/20";
   if (role === "manager") return "bg-purple-50 text-purple-700 border-purple-200";
   return "bg-slate-50 text-slate-700 border-slate-200";
 }

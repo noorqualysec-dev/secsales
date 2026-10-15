@@ -12,7 +12,7 @@ export default function AuthLayout({
       <div className="w-full max-w-[420px] relative">
         <div className="flex justify-center mb-5">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center shadow-sm">
+            <div className="w-9 h-9 bg-primary rounded-xl flex items-center justify-center shadow-sm shadow-primary/20">
               <ShieldCheck className="text-white w-5 h-5" />
             </div>
             <span className="text-lg font-semibold tracking-tight text-slate-900">

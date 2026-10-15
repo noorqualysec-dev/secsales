@@ -57,7 +57,7 @@ export function UniversalSidebar({ onClose, user }: UniversalSidebarProps) {
       {/* Brand Header */}
       <div className="h-14 px-4 border-b border-slate-100 flex items-center justify-between">
         <Link href="/dashboard" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shadow-xs">
+          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center shadow-xs">
             <ShieldCheck className="text-white w-4 h-4" />
           </div>
           <div className="flex flex-col">
@@ -94,19 +94,19 @@ export function UniversalSidebar({ onClose, user }: UniversalSidebarProps) {
               onClick={onClose}
               className={`flex items-center justify-between px-2.5 py-2 rounded-lg transition-all group ${
                 isActive
-                  ? "bg-indigo-50 text-indigo-700 font-semibold shadow-2xs"
+                  ? "bg-primary-light text-primary font-semibold shadow-2xs"
                   : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium"
               }`}
             >
               <div className="flex items-center gap-3">
                 <Icon
                   className={`w-4 h-4 transition-colors ${
-                    isActive ? "text-indigo-600" : "text-slate-400 group-hover:text-slate-600"
+                    isActive ? "text-primary" : "text-slate-400 group-hover:text-slate-600"
                   }`}
                 />
                 <span className="text-[13px]">{item.name}</span>
               </div>
-              {isActive && <ChevronRight className="w-3.5 h-3.5 text-indigo-500" />}
+              {isActive && <ChevronRight className="w-3.5 h-3.5 text-primary" />}
             </Link>
           );
         })}
@@ -119,17 +119,17 @@ export function UniversalSidebar({ onClose, user }: UniversalSidebarProps) {
           onClick={onClose}
           className={`p-2 rounded-xl flex items-center justify-between gap-2.5 transition-colors group cursor-pointer ${
             pathname === "/profile"
-              ? "bg-indigo-50 border border-indigo-100"
+              ? "bg-primary-light border border-primary/20"
               : "hover:bg-slate-50 border border-transparent"
           }`}
           title="View account profile"
         >
           <div className="flex items-center gap-2.5 truncate min-w-0">
-            <div className="w-8 h-8 bg-indigo-50 rounded-full flex items-center justify-center border border-indigo-100 group-hover:border-indigo-200 shrink-0">
-              <UserCircle size={18} className="text-indigo-600" />
+            <div className="w-8 h-8 bg-primary-light rounded-full flex items-center justify-center border border-primary/20 shrink-0">
+              <UserCircle size={18} className="text-primary" />
             </div>
             <div className="flex flex-col truncate min-w-0">
-              <span className="text-xs font-semibold text-slate-800 truncate group-hover:text-indigo-600 transition-colors">
+              <span className="text-xs font-semibold text-slate-800 truncate group-hover:text-primary transition-colors">
                 {user?.name || "Signed-in user"}
               </span>
               <span className="text-[10px] text-slate-500 font-medium truncate">
@@ -137,7 +137,7 @@ export function UniversalSidebar({ onClose, user }: UniversalSidebarProps) {
               </span>
             </div>
           </div>
-          <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 shrink-0 transition-colors" />
+          <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-primary shrink-0 transition-colors" />
         </Link>
       </div>
     </aside>

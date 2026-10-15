@@ -50,7 +50,7 @@ const statusClasses: Record<TaskStatus, string> = {
 
 const priorityClasses: Record<TaskPriority, string> = {
   Low: "bg-slate-100 text-slate-600",
-  Medium: "bg-indigo-50 text-indigo-700",
+  Medium: "bg-primary-light text-primary border border-primary/20",
   High: "bg-orange-50 text-orange-700",
 };
 
@@ -112,7 +112,7 @@ function TaskEditor({
   const [assigneeError, setAssigneeError] = useState("");
 
   const inputCls =
-    "w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
+    "w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[2px]">
@@ -265,7 +265,7 @@ function TaskEditor({
                     return (
                       <label
                         key={user._id}
-                        className="flex cursor-pointer items-center justify-between rounded-md border border-transparent bg-white px-3 py-2 text-sm text-slate-700 transition hover:border-indigo-200"
+                        className="flex cursor-pointer items-center justify-between rounded-md border border-transparent bg-white px-3 py-2 text-sm text-slate-700 transition hover:border-primary/30"
                       >
                         <div>
                           <p className="font-semibold text-slate-800">{user.name}</p>
@@ -283,7 +283,7 @@ function TaskEditor({
                                 : prev.assignedTo.filter((id) => id !== user._id),
                             }));
                           }}
-                          className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                          className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                         />
                       </label>
                     );
@@ -310,7 +310,7 @@ function TaskEditor({
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-md bg-primary px-3 py-2 text-xs font-medium text-white transition hover:bg-primary-hover shadow-sm shadow-primary/20 disabled:opacity-50"
             >
               {isSaving ? "Saving..." : task ? "Update Task" : "Create Task"}
             </button>
@@ -428,7 +428,7 @@ export function TasksWorkspace({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight text-slate-900">
-            <ClipboardList className="text-indigo-600" size={20} />
+            <ClipboardList className="text-primary" size={20} />
             Tasks
           </h1>
           <p className="mt-1 text-xs text-slate-500">
@@ -443,7 +443,7 @@ export function TasksWorkspace({
             setEditorTask(null);
             setEditorOpen(true);
           }}
-          className="inline-flex items-center gap-2 self-start rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-indigo-700"
+          className="inline-flex items-center gap-2 self-start rounded-md bg-primary px-3 py-2 text-xs font-medium text-white transition hover:bg-primary-hover shadow-sm shadow-primary/20"
         >
           <Plus size={16} />
           New Task
@@ -453,7 +453,7 @@ export function TasksWorkspace({
       <div className="grid gap-3 md:grid-cols-3">
         <div className="rounded-lg border border-slate-200 bg-white p-4">
           <div className="flex items-center gap-3">
-            <div className="rounded-md bg-indigo-50 p-2 text-indigo-600">
+            <div className="rounded-md bg-primary-light p-2 text-primary">
               <ClipboardList size={17} />
             </div>
             <div>
@@ -493,7 +493,7 @@ export function TasksWorkspace({
           <div className="relative">
             <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input
-              className="h-9 w-full rounded-md border border-slate-300 bg-white py-2 pl-10 pr-3 text-xs outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 w-full rounded-md border border-slate-300 bg-white py-2 pl-10 pr-3 text-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
               placeholder="Search by task, lead, or description..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -501,7 +501,7 @@ export function TasksWorkspace({
           </div>
 
           <select
-            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             value={status}
             onChange={(e) => setStatus(e.target.value as TaskStatus | "")}
           >
@@ -514,7 +514,7 @@ export function TasksWorkspace({
           </select>
 
           <select
-            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             value={priority}
             onChange={(e) => setPriority(e.target.value as TaskPriority | "")}
           >
@@ -528,7 +528,7 @@ export function TasksWorkspace({
 
           {canAssign ? (
             <select
-              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
               value={assignedTo}
               onChange={(e) => setAssignedTo(e.target.value)}
             >
@@ -627,7 +627,7 @@ export function TasksWorkspace({
 
                   <div className="flex flex-col gap-3 lg:min-w-[240px]">
                     <select
-                      className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                      className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
                       value={task.status}
                       onChange={(e) =>
                         updateTask.mutate({

@@ -111,7 +111,7 @@ export function CompanyDirectory({
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
-            <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+            <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
               <Network size={13} /> {eyebrow}
             </p>
             <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
@@ -145,7 +145,7 @@ export function CompanyDirectory({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(240px,2fr)_repeat(4,minmax(135px,1fr))]">
             <label>
               <span className="mb-1.5 block text-xs font-medium text-slate-600">Search</span>
-              <span className="flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 shadow-sm transition focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100">
+              <span className="flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 shadow-sm transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
                 <Search size={15} className="shrink-0 text-slate-400" />
                 <input
                   value={query}
@@ -161,7 +161,7 @@ export function CompanyDirectory({
               <select
                 value={industryFilter}
                 onChange={(event) => setIndustryFilter(event.target.value)}
-                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 shadow-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">All industries</option>
                 <option value="Not set">Not set</option>
@@ -174,7 +174,7 @@ export function CompanyDirectory({
               <select
                 value={countryFilter}
                 onChange={(event) => setCountryFilter(event.target.value)}
-                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 shadow-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">All countries</option>
                 <option value="Not set">Not set</option>
@@ -187,7 +187,7 @@ export function CompanyDirectory({
               <select
                 value={ownerFilter}
                 onChange={(event) => setOwnerFilter(event.target.value)}
-                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 shadow-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">All reps</option>
                 {owners.map((owner) => <option key={owner} value={owner}>{owner}</option>)}
@@ -199,7 +199,7 @@ export function CompanyDirectory({
               <select
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value)}
-                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 shadow-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="updated">Recent activity</option>
                 <option value="name">Company name</option>
@@ -240,7 +240,7 @@ export function CompanyDirectory({
                     setCountryFilter("all");
                     setOwnerFilter("all");
                   }}
-                  className="font-medium text-indigo-700 hover:text-indigo-800"
+                  className="font-medium text-primary hover:text-primary-hover"
                 >
                   Clear filters
                 </button>
@@ -262,7 +262,7 @@ export function CompanyDirectory({
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors group-hover:border-indigo-200 group-hover:text-indigo-700">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors group-hover:border-primary/20 group-hover:text-primary">
                           <Building2 size={18} />
                         </div>
                         <div className="min-w-0">
@@ -311,7 +311,7 @@ export function CompanyDirectory({
                     </div>
 
                     <div className="flex items-center justify-end">
-                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-indigo-700">
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-primary">
                         View account <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </div>

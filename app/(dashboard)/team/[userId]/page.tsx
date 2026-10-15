@@ -255,7 +255,7 @@ export default function SalesRepProfilePage() {
       <div className="space-y-4">
         <Link
           href="/team"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-indigo-600 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-primary transition-colors"
         >
           <ArrowLeft size={14} /> Back to Team Directory
         </Link>
@@ -273,7 +273,7 @@ export default function SalesRepProfilePage() {
       <div className="flex items-center justify-between">
         <Link
           href="/team"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-indigo-600 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-primary transition-colors"
         >
           <ArrowLeft size={14} /> Back to Team Directory
         </Link>
@@ -283,7 +283,7 @@ export default function SalesRepProfilePage() {
       <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700 text-lg font-bold shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-primary-light border border-primary/20 flex items-center justify-center text-primary text-lg font-bold shrink-0">
               {user.name.charAt(0).toUpperCase()}
             </div>
             <div>
@@ -318,7 +318,7 @@ export default function SalesRepProfilePage() {
             <select
               value={reportPeriod}
               onChange={(event) => setReportPeriod(event.target.value as ReportPeriod)}
-              className="h-8 px-2.5 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500"
+              className="h-8 px-2.5 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="current_month">Current Month</option>
               <option value="last_3_months">Last 3 Months</option>
@@ -346,7 +346,7 @@ export default function SalesRepProfilePage() {
               type="button"
               onClick={handleDownloadReport}
               disabled={!canExportProfile || downloadSalesRepReport.isPending || isCustomRangeInvalid}
-              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-md bg-indigo-600 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-2xs"
+              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-md bg-primary text-xs font-medium text-white hover:bg-primary-hover shadow-sm shadow-primary/20 disabled:opacity-50 transition-colors"
             >
               <Download size={13} />
               {downloadSalesRepReport.isPending ? "Exporting..." : "Export Excel"}
@@ -398,7 +398,7 @@ export default function SalesRepProfilePage() {
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search leads or proposals by name, email, company, amount..."
-              className="h-9 w-full pl-9 pr-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="h-9 w-full pl-9 pr-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -406,7 +406,7 @@ export default function SalesRepProfilePage() {
             <select
               value={leadFilter}
               onChange={(event) => setLeadFilter(event.target.value as LeadFilter)}
-              className="h-9 px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500"
+              className="h-9 px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">All Lead Stages</option>
               {LEAD_STATUSES.map((status) => (
@@ -419,7 +419,7 @@ export default function SalesRepProfilePage() {
             <select
               value={proposalFilter}
               onChange={(event) => setProposalFilter(event.target.value as ProposalFilter)}
-              className="h-9 px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-indigo-500"
+              className="h-9 px-3 border border-slate-300 rounded-md text-xs text-slate-700 bg-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">All Proposal States</option>
               {PROPOSAL_STATUSES.map((status) => (
@@ -451,7 +451,7 @@ export default function SalesRepProfilePage() {
         <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-xs font-semibold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <BarChart3 size={15} className="text-indigo-600" /> Pipeline Stage Breakdown
+              <BarChart3 size={15} className="text-primary" /> Pipeline Stage Breakdown
             </h2>
           </div>
           <div className="overflow-x-auto custom-scrollbar">
@@ -492,7 +492,7 @@ export default function SalesRepProfilePage() {
         <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-xs font-semibold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <Target size={15} className="text-indigo-600" /> Commercial Proposals Summary
+              <Target size={15} className="text-primary" /> Commercial Proposals Summary
             </h2>
           </div>
           <div className="p-4 grid grid-cols-2 gap-3">
@@ -516,7 +516,7 @@ export default function SalesRepProfilePage() {
             </div>
             <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3.5">
               <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Acceptance Rate</p>
-              <p className="text-xl font-semibold tabular-nums text-indigo-700 mt-1">
+              <p className="text-xl font-semibold tabular-nums text-primary mt-1">
                 {userStats.acceptanceRate}%
               </p>
             </div>
@@ -530,7 +530,7 @@ export default function SalesRepProfilePage() {
         <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-xs font-semibold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <UserRound size={15} className="text-indigo-600" />
+              <UserRound size={15} className="text-primary" />
               Assigned Leads ({filteredLeads.length}/{userLeads.length})
             </h2>
           </div>
@@ -550,7 +550,7 @@ export default function SalesRepProfilePage() {
                   return (
                     <tr key={lead._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="px-4 py-2.5">
-                        <Link href={`/leads/${lead._id}`} className="font-semibold text-xs text-slate-900 hover:text-indigo-600 transition-colors">
+                        <Link href={`/leads/${lead._id}`} className="font-semibold text-xs text-slate-900 hover:text-primary transition-colors">
                           {lead.firstName} {lead.lastName}
                         </Link>
                         <p className="text-[11px] text-slate-500 mt-0.5">{lead.email}</p>
@@ -587,7 +587,7 @@ export default function SalesRepProfilePage() {
         <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
             <h2 className="text-xs font-semibold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <FileText size={15} className="text-indigo-600" />
+              <FileText size={15} className="text-primary" />
               Proposals ({filteredProposals.length}/{userProposals.length})
             </h2>
           </div>
@@ -605,7 +605,7 @@ export default function SalesRepProfilePage() {
                 {filteredProposals.map((proposal) => (
                   <tr key={proposal._id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="px-4 py-2.5">
-                      <Link href={`/proposals/${proposal._id}`} className="font-semibold text-xs text-slate-900 hover:text-indigo-600 transition-colors">
+                      <Link href={`/proposals/${proposal._id}`} className="font-semibold text-xs text-slate-900 hover:text-primary transition-colors">
                         {getLeadName(proposal.lead, leadsMap)}
                       </Link>
                       <p className="text-[11px] text-slate-500 mt-0.5">#{proposal._id.slice(-8).toUpperCase()}</p>

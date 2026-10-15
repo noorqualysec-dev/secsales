@@ -33,7 +33,7 @@ export function QuickNoteModal({
   }
 
   const inputClass =
-    "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all outline-none resize-y min-h-32";
+    "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none resize-y min-h-32";
 
   return (
     <UniversalModal
@@ -58,7 +58,7 @@ export function QuickNoteModal({
             type="submit"
             form="quick-note-form"
             disabled={isSaving || !note.trim()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50 shadow-md shadow-indigo-500/20 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary-hover disabled:opacity-50 shadow-md shadow-primary/20 cursor-pointer"
           >
             {isSaving ? "Saving..." : "Save Note"}
           </button>

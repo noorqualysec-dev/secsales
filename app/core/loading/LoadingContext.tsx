@@ -59,15 +59,15 @@ export function useLoading() {
 
 function TopProgressBar() {
   return (
-    <div className="fixed top-0 left-0 right-0 z-[9999] h-1 bg-indigo-100 overflow-hidden">
-      <div className="h-full bg-indigo-600 animate-pulse w-full" />
+    <div className="fixed top-0 left-0 right-0 z-[9999] h-1 bg-primary/20 overflow-hidden">
+      <div className="h-full bg-primary animate-pulse w-full" />
     </div>
   );
 }
 
 export function UniversalSpinner({
   size = 20,
-  className = "text-indigo-600",
+  className = "text-primary",
 }: {
   size?: number;
   className?: string;

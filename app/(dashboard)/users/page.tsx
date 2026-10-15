@@ -24,7 +24,7 @@ export default function UsersManagementPage() {
               onClick={() => setActiveTab("users")}
               className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                 effectiveTab === "users"
-                  ? "bg-indigo-600 text-white shadow-2xs"
+                  ? "bg-primary text-white shadow-sm shadow-primary/20"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               }`}
             >
@@ -35,7 +35,7 @@ export default function UsersManagementPage() {
               onClick={() => setActiveTab("rbac")}
               className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                 effectiveTab === "rbac"
-                  ? "bg-indigo-600 text-white shadow-2xs"
+                  ? "bg-primary text-white shadow-sm shadow-primary/20"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               }`}
             >
