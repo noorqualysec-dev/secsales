@@ -27,6 +27,7 @@ const DEFAULT_RBAC_MATRIX: RbacMatrix = {
       "companies",
       "users",
       "profile",
+      "logs",
     ],
     permissions: [
       "leads:view_all",
@@ -42,6 +43,7 @@ const DEFAULT_RBAC_MATRIX: RbacMatrix = {
       "users:manage",
       "rbac:manage",
       "reports:download",
+      "audit_logs:view",
     ],
   },
   manager: {

@@ -15,6 +15,7 @@ import {
   Building2,
   Kanban,
   ListTodo,
+  ScrollText,
   X,
 } from "lucide-react";
 import { useRBAC } from "@/app/core/rbac/RBACContext";
@@ -43,6 +44,7 @@ export const UNIVERSAL_NAV_ITEMS: NavItemConfig[] = [
   { id: "proposals",  name: "All Proposal", href: "/proposals", icon: FileCheck },
   { id: "companies",  name: "Company",     href: "/companies",  icon: Building2 },
   { id: "users",      name: "Manage User", href: "/users",      icon: Users },
+  { id: "logs",       name: "Audit Logs",  href: "/logs",       icon: ScrollText },
 ];
 
 export function UniversalSidebar({ onClose, user }: UniversalSidebarProps) {

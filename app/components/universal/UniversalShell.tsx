@@ -22,6 +22,7 @@ const PAGE_TITLES: Record<string, { title: string; moduleId?: string }> = {
   "/users":       { title: "Manage User",     moduleId: "users" },
   "/profile":     { title: "My Profile",      moduleId: "profile" },
   "/activities":  { title: "Activities",      moduleId: "activities" },
+  "/logs":        { title: "Audit Logs",      moduleId: "logs" },
 };
 
 export function UniversalShell({
