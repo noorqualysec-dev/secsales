@@ -42,12 +42,12 @@ export function ExecutiveOverviewDashboard() {
 
   const totalRevenue = proposals
     .filter((proposal) =>
-      (proposal.status === "Won" || (proposal.status as string) === "Accepted") &&
-      (proposal.currentRevision?.currency ?? proposal.currency ?? "INR") === "INR"
+      proposal.status === "active" &&
+      (proposal.currency ?? "INR") === "INR"
     )
     .reduce(
       (total, proposal) =>
-        total + Number(proposal.currentRevision?.value ?? proposal.value ?? 0),
+        total + Number(proposal.value ?? 0),
       0
     );
 
@@ -108,8 +108,8 @@ export function ExecutiveOverviewDashboard() {
           <p className="mt-1 text-sm text-slate-600">{dashboardSubtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/analytics" className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
-            <BarChart3 size={14} /> View analytics
+          <Link href="/kanban" className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+            <Target size={14} /> Pipeline Kanban
           </Link>
           <Link href="/leads" className="inline-flex min-h-9 items-center gap-2 rounded-md bg-primary px-3 py-2 text-xs font-medium text-white hover:bg-primary-hover transition-colors shadow-2xs">
             <Database size={14} /> Manage leads

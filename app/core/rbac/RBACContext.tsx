@@ -19,8 +19,6 @@ const DEFAULT_RBAC_MATRIX: RbacMatrix = {
     modules: [
       "dashboard",
       "activities",
-      "analytics",
-      "teams",
       "kanban",
       "leads",
       "proposals",
@@ -50,8 +48,6 @@ const DEFAULT_RBAC_MATRIX: RbacMatrix = {
     modules: [
       "dashboard",
       "activities",
-      "analytics",
-      "teams",
       "kanban",
       "leads",
       "proposals",

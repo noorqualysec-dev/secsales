@@ -66,8 +66,8 @@ export function useUpdateProposal() {
 export function useSendProposal() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, note }: { id: string; note?: string }) =>
-      api.post(`/proposals/${id}/send`, note ? { note } : {}),
+    mutationFn: ({ id, note, moveToProposalStage }: { id: string; note?: string; moveToProposalStage?: boolean }) =>
+      api.post(`/proposals/${id}/send`, { note, moveToProposalStage: moveToProposalStage ?? true }),
     onSuccess: (_data, variables) => {
       return Promise.all([
         qc.invalidateQueries({ queryKey: PROPOSALS_KEY }),

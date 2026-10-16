@@ -139,6 +139,22 @@ function TaskEditor({
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (!form.subject.trim()) {
+              setAssigneeError("Task title/subject is required.");
+              return;
+            }
+            if (!form.description.trim()) {
+              setAssigneeError("Task description is required.");
+              return;
+            }
+            if (!form.priority) {
+              setAssigneeError("Task priority is required.");
+              return;
+            }
+            if (!form.status) {
+              setAssigneeError("Task status is required.");
+              return;
+            }
             const normalizedAssignees = normalizeTaskAssigneeIds(form.assignedTo);
             if (canAssign && users.length > 0 && normalizedAssignees.length === 0) {
               setAssigneeError("Select at least one assignee.");
@@ -165,7 +181,7 @@ function TaskEditor({
           <div className="grid gap-5 md:grid-cols-2">
             <div className="md:col-span-2">
               <label className="mb-1.5 block text-xs font-medium text-slate-700">
-                Subject
+                Subject *
               </label>
               <input
                 required
@@ -178,9 +194,10 @@ function TaskEditor({
 
             <div className="md:col-span-2">
               <label className="mb-1.5 block text-xs font-medium text-slate-700">
-                Description
+                Description *
               </label>
               <textarea
+                required
                 rows={4}
                 className={`${inputCls} resize-none`}
                 value={form.description}

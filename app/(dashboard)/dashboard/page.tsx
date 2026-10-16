@@ -43,11 +43,8 @@ const CANONICAL_LEAD_STAGES = [
 ] as const;
 
 const CANONICAL_PROPOSAL_STAGES: ProposalStatus[] = [
-  "Draft",
-  "Proposal Sent",
-  "Negotiation",
-  "Won",
-  "Lost",
+  "active",
+  "revised",
 ];
 
 const STAGE_CONFIG: Record<
@@ -113,11 +110,8 @@ const STAGE_CONFIG: Record<
 };
 
 const PROPOSAL_STAGE_COLORS: Record<ProposalStatus, { text: string; bg: string; border: string; bar: string }> = {
-  Draft: { text: "text-amber-700", bg: "bg-amber-50", border: "border-amber-200", bar: "bg-amber-400" },
-  "Proposal Sent": { text: "text-primary", bg: "bg-primary-light", border: "border-primary/20", bar: "bg-primary" },
-  Negotiation: { text: "text-violet-700", bg: "bg-violet-50", border: "border-violet-200", bar: "bg-violet-500" },
-  Won: { text: "text-emerald-700", bg: "bg-emerald-50", border: "border-emerald-200", bar: "bg-emerald-500" },
-  Lost: { text: "text-rose-700", bg: "bg-rose-50", border: "border-rose-200", bar: "bg-rose-400" },
+  active: { text: "text-emerald-700", bg: "bg-emerald-50", border: "border-emerald-200", bar: "bg-emerald-500" },
+  revised: { text: "text-slate-600", bg: "bg-slate-50", border: "border-slate-200", bar: "bg-slate-400" },
 };
 
 function formatCurrency(amount: number, currency = "INR"): string {
@@ -151,7 +145,7 @@ function getLeadDealValue(l: Lead): number {
 }
 
 function getProposalValue(p: Proposal): number {
-  const val = p.value ?? p.currentRevision?.value ?? 0;
+  const val = p.value ?? 0;
   const num = Number(val);
   return Number.isFinite(num) ? num : 0;
 }
@@ -259,11 +253,8 @@ export default function AnalyticalDashboardPage() {
   const proposalStats = useMemo(() => {
     const total = proposals.length;
     const stageData: Record<ProposalStatus, { count: number; value: number }> = {
-      Draft: { count: 0, value: 0 },
-      "Proposal Sent": { count: 0, value: 0 },
-      Negotiation: { count: 0, value: 0 },
-      Won: { count: 0, value: 0 },
-      Lost: { count: 0, value: 0 },
+      active: { count: 0, value: 0 },
+      revised: { count: 0, value: 0 },
     };
 
     let activeValue = 0;
@@ -277,20 +268,13 @@ export default function AnalyticalDashboardPage() {
         stageData[st].count += 1;
         stageData[st].value += val;
       }
-      if (st === "Draft" || st === "Proposal Sent" || st === "Negotiation") {
+      if (st === "active") {
         activeValue += val;
         activeCount += 1;
-      } else if (st === "Won") {
-        wonValue += val;
       }
     });
 
-    const wonCount = stageData["Won"].count;
-    const lostCount = stageData["Lost"].count;
-    const closed = wonCount + lostCount;
-    const winRate = closed > 0 ? Math.round((wonCount / closed) * 100) : 0;
-
-    return { total, activeCount, activeValue, wonValue, winRate, stageData };
+    return { total, activeCount, activeValue, wonValue, winRate: 100, stageData };
   }, [proposals]);
 
   // Activities Stats & Unified List

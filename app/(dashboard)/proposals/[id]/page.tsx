@@ -77,7 +77,7 @@ export default function ProposalDetailsPage() {
 
   return (
     <ProposalWorkspace
-      key={`${proposal._id}:${proposal.status}:${proposal.currentRevision?.revisionNumber ?? ""}`}
+      key={`${proposal._id}:${proposal.status}:${proposal.currentRevisionNumber ?? ""}`}
       proposal={proposal}
       lead={activeLead}
       assignedUser={journey?.assignedUser ?? null}

@@ -12,9 +12,6 @@ import type { User } from "@/app/types";
 // Page Title Mapping
 const PAGE_TITLES: Record<string, { title: string; moduleId?: string }> = {
   "/dashboard":   { title: "Dashboard",       moduleId: "dashboard" },
-  "/analytics":   { title: "Analytics",       moduleId: "analytics" },
-  "/team":        { title: "Team Performance", moduleId: "teams" },
-  "/teams":       { title: "Team Performance", moduleId: "teams" },
   "/kanban":      { title: "Lead Kanban",     moduleId: "kanban" },
   "/leads":       { title: "All Leads",       moduleId: "leads" },
   "/proposals":   { title: "All Proposal",    moduleId: "proposals" },

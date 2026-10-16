@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Lead, LeadContact, LeadOutcome, LeadRegion, LeadSource } from "@/app/types";
 import { PIPELINE_LEAD_STATUSES, getLeadOutcome, getLeadStage, type PipelineLeadStatus } from "@/app/lib/leadStatus";
 import type { LeadPayload } from "@/app/hooks/useLeads";
+import { useAuth } from "@/app/hooks/useAuth";
+import { useAdminUsers } from "@/app/hooks/useAdmin";
 import {
   Briefcase,
   Building2,
@@ -134,12 +136,8 @@ export type CompanyContactForm = {
   lastName: string;
   email: string;
   designation: string;
-  department: string;
-  source: string;
-  notes: string;
   phoneCountryCode: string;
   phone: string;
-  employmentStage: "" | "current" | "joining_soon" | "newly_joined";
 };
 
 export const emptyCompanyContact = (): CompanyContactForm => ({
@@ -147,12 +145,8 @@ export const emptyCompanyContact = (): CompanyContactForm => ({
   lastName: "",
   email: "",
   designation: "",
-  department: "",
-  source: "",
-  notes: "",
   phoneCountryCode: "",
   phone: "",
-  employmentStage: "",
 });
 
 export const emptyForm = {
@@ -175,6 +169,7 @@ export const emptyForm = {
   latestRemark: "",
   closingDate: 0,
   dealValue: 0,
+  assignedTo: "",
   contacts: [] as CompanyContactForm[],
   companyInsights: {
     hiringSignal: "",
@@ -193,12 +188,8 @@ export function leadContactToForm(contact: LeadContact): CompanyContactForm {
     lastName: contact.lastName ?? "",
     email: contact.email ?? "",
     designation: contact.designation ?? "",
-    department: contact.department ?? "",
-    source: contact.source ?? "",
-    notes: contact.notes ?? "",
     phoneCountryCode: contact.phoneCountryCode ?? "",
     phone: (contact.phone ?? "").replace(/\D/g, ""),
-    employmentStage: contact.employmentStage ?? "",
   };
 }
 
@@ -238,6 +229,7 @@ export function leadToFormInitial(lead: Lead): LeadForm {
     latestRemark: "",
     closingDate: lead.closingDate || 0,
     dealValue: lead.dealValue || 0,
+    assignedTo: typeof lead.assignedTo === "object" && lead.assignedTo !== null ? (lead.assignedTo._id ?? "") : (lead.assignedTo ?? ""),
     contacts: (lead.contacts ?? []).map(leadContactToForm),
     companyInsights: {
       hiringSignal: lead.companyInsights?.hiringSignal ?? "",
@@ -257,16 +249,19 @@ export function formToApiPayload(form: LeadForm): LeadPayload {
   const normalizedLostReason = lostReason.trim();
   return {
     ...rest,
+    assignedTo: rest.assignedTo ? rest.assignedTo.trim() : undefined,
     country: rest.country.trim() || undefined,
     region: rest.region || undefined,
     lostReason: rest.outcome === "lost" ? normalizedLostReason : undefined,
     industry: industry || undefined,
     contacts: contacts
       .map((contact) => ({
-        ...contact,
+        firstName: contact.firstName.trim(),
+        lastName: contact.lastName.trim(),
+        email: contact.email.trim(),
+        designation: contact.designation.trim() || undefined,
         phone: contact.phone.replace(/\D/g, ""),
-        phoneCountryCode: contact.phoneCountryCode.trim(),
-        employmentStage: contact.employmentStage || undefined,
+        phoneCountryCode: contact.phoneCountryCode.trim() || undefined,
       }))
       .filter((contact) => contact.firstName.trim() && contact.email.trim()),
     companyInsights: Object.values(companyInsights).some((value) => value.trim())
@@ -293,6 +288,11 @@ export function LeadModal({
   onClose: () => void;
   isSaving: boolean;
 }) {
+  const { user: currentUser } = useAuth();
+  const isAdminOrManager = currentUser?.role === "admin" || currentUser?.role === "manager";
+  const { data: usersData } = useAdminUsers({ enabled: isAdminOrManager });
+  const assignableUsers = (usersData?.data ?? []).filter((u: any) => u.isActive);
+
   const [form, setForm] = useState(initial);
   const [formError, setFormError] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState("lead-contact");
@@ -496,6 +496,26 @@ export function LeadModal({
                 </div>
               </div>
               <div className={`${sectionBodyCls} grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5`}>
+                {isAdminOrManager && (
+                  <div className="sm:col-span-2">
+                    <label className={labelCls}>Assign To Employee (Lead Assignee)</label>
+                    <select
+                      className={inputCls}
+                      value={form.assignedTo}
+                      onChange={set("assignedTo")}
+                    >
+                      <option value="">Self / Current User (Default)</option>
+                      {assignableUsers.map((u: any) => (
+                        <option key={u._id ?? u.id} value={u._id ?? u.id}>
+                          {u.name || u.email} ({u.role?.replace("_", " ")}) - {u.email}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      As an Admin/Manager, you can assign this lead to any active employee.
+                    </p>
+                  </div>
+                )}
                 <div>
                   <label className={labelCls}>First Name *</label>
                   <input
@@ -975,39 +995,6 @@ export function LeadModal({
                             />
                           </div>
                           <div>
-                            <label className={labelCls}>Department</label>
-                            <input
-                              className={inputCls}
-                              value={contact.department}
-                              onChange={(e) => updateContact(index, "department", e.target.value)}
-                              placeholder="IT, Engineering, Procurement..."
-                            />
-                          </div>
-                          <div>
-                            <label className={labelCls}>Member source</label>
-                            <input
-                              className={inputCls}
-                              value={contact.source}
-                              onChange={(e) => updateContact(index, "source", e.target.value)}
-                              placeholder="Referral, LinkedIn, website, internal intro..."
-                            />
-                          </div>
-                          <div>
-                            <label className={labelCls}>Employment stage</label>
-                            <select
-                              className={inputCls}
-                              value={contact.employmentStage}
-                              onChange={(e) =>
-                                updateContact(index, "employmentStage", e.target.value)
-                              }
-                            >
-                              <option value="">Select stage</option>
-                              <option value="current">Current employee</option>
-                              <option value="joining_soon">Joining soon</option>
-                              <option value="newly_joined">Newly joined</option>
-                            </select>
-                          </div>
-                          <div>
                             <label className={labelCls}>Calling code</label>
                             <select
                               className={inputCls}
@@ -1016,7 +1003,7 @@ export function LeadModal({
                                 updateContact(index, "phoneCountryCode", e.target.value)
                               }
                             >
-                              <option value="">Select calling code (optional)</option>
+                              <option value="">Select calling code</option>
                               {PHONE_DIAL_OPTIONS.map((o) => (
                                 <option key={o.dial} value={o.dial}>
                                   {o.label}
@@ -1024,7 +1011,7 @@ export function LeadModal({
                               ))}
                             </select>
                           </div>
-                          <div>
+                          <div className="md:col-span-2">
                             <label className={labelCls}>Phone (digits only)</label>
                             <input
                               className={inputCls}
@@ -1034,15 +1021,6 @@ export function LeadModal({
                                 updateContact(index, "phone", e.target.value.replace(/\D/g, ""))
                               }
                               placeholder="9876543210"
-                            />
-                          </div>
-                          <div className="md:col-span-2">
-                            <label className={labelCls}>Notes for follow-up</label>
-                            <textarea
-                              className={`${inputCls} h-24 resize-none pt-4`}
-                              value={contact.notes}
-                              onChange={(e) => updateContact(index, "notes", e.target.value)}
-                              placeholder="Why this person matters, when they are joining, or what to mention in follow-up."
                             />
                           </div>
                         </div>

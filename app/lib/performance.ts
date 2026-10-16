@@ -15,11 +15,8 @@ export const LEAD_STATUSES: LeadStatusBucket[] = [
 ];
 
 export const PROPOSAL_STATUSES: ProposalStatus[] = [
-  "Draft",
-  "Proposal Sent",
-  "Negotiation",
-  "Won",
-  "Lost",
+  "active",
+  "revised",
 ];
 
 export function resolveUserId(value: User | string | undefined): string | null {
@@ -97,17 +94,17 @@ export function computeAllUserStats(
 
     stats.totalProposals = userProposals.length;
     stats.acceptedProposals = userProposals.filter(
-      (proposal) => proposal.status === "Won" || (proposal.status as string) === "Accepted"
+      (proposal) => proposal.status === "active"
     ).length;
     stats.proposalValue = userProposals
       .filter(
         (proposal) =>
-          (proposal.status === "Won" || (proposal.status as string) === "Accepted") &&
-          (proposal.currentRevision?.currency ?? proposal.currency ?? "INR") === "INR"
+          proposal.status === "active" &&
+          (proposal.currency ?? "INR") === "INR"
       )
       .reduce(
         (sum, proposal) =>
-          sum + Number(proposal.currentRevision?.value ?? proposal.value ?? 0),
+          sum + Number(proposal.value ?? 0),
         0
       );
     stats.acceptanceRate =

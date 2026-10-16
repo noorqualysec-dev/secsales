@@ -40,10 +40,9 @@ import {
   useTasks,
 } from "@/app/hooks/useProductivity";
 import { useProposals } from "@/app/hooks/useProposals";
-import { ProposalStageModal } from "@/app/components/kanban/ProposalStageModal";
+import { ProposalModal } from "@/app/components/proposals/ProposalModal";
 import { LeadModal, leadToFormInitial, formToApiPayload } from "@/app/components/leads/LeadModal";
-import { ProposalDecisionModal, type ProposalActionType } from "@/app/components/proposals/ProposalDecisionModal";
-import { ProposalStageWorkflow } from "@/app/components/proposals/ProposalStageWorkflow";
+
 import {
   getLeadBoardColumn,
   getLeadOutcome,
@@ -56,7 +55,6 @@ import type {
   Meeting,
   MeetingStatus,
   Proposal,
-  ProposalNegotiationEvent,
   ProposalRevision,
   Task,
   TaskStatus,
@@ -79,7 +77,6 @@ type ActivityItem = {
 
 const EMPTY_PROPOSALS: Proposal[] = [];
 const EMPTY_REVISIONS: ProposalRevision[] = [];
-const EMPTY_PROPOSAL_EVENTS: ProposalNegotiationEvent[] = [];
 const EMPTY_TASKS: Task[] = [];
 const EMPTY_MEETINGS: Meeting[] = [];
 const BUTTON_CLASS = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-primary/30 hover:bg-primary-light hover:text-primary disabled:cursor-not-allowed disabled:opacity-50";
@@ -134,15 +131,6 @@ function formatCurrency(value?: number | string, currency = "INR"): string {
 
 function getActorName(actor?: string | { name?: string }): string {
   return typeof actor === "object" && actor !== null ? actor.name ?? "CRM user" : "CRM user";
-}
-
-function getEventRevisionId(event: ProposalNegotiationEvent): string {
-  return typeof event.revisionId === "object" && event.revisionId ? event.revisionId._id : event.revisionId ?? "";
-}
-
-function getEventRevisionNumber(event: ProposalNegotiationEvent): number | undefined {
-  return event.revisionNumber ??
-    (typeof event.revisionId === "object" && event.revisionId ? event.revisionId.revisionNumber : undefined);
 }
 
 function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -264,6 +252,10 @@ function ActionDialog({
         setValidationError("Enter a task title.");
         return;
       }
+      if (!description.trim()) {
+        setValidationError("Enter a task description.");
+        return;
+      }
       let dueDate = date ? new Date(`${date}T00:00:00`).getTime() : NaN;
       if (!Number.isFinite(dueDate)) {
         const d = new Date();
@@ -285,6 +277,10 @@ function ActionDialog({
     }
     if (!subject.trim()) {
       setValidationError(`Enter a ${type === "call" ? "call" : "meeting"} title.`);
+      return;
+    }
+    if (!description.trim()) {
+      setValidationError(`Enter a ${type === "call" ? "call" : "meeting"} description.`);
       return;
     }
     const startTime = start ? new Date(start).getTime() : NaN;
@@ -378,9 +374,10 @@ function ActionDialog({
 
               <div>
                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 block">
-                  DESCRIPTION
+                  DESCRIPTION *
                 </label>
                 <textarea
+                  required
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-4 focus:ring-emerald-50 focus:border-emerald-500 transition-all min-h-20 resize-y outline-none"
                   maxLength={2000}
                   value={description}
@@ -652,11 +649,11 @@ export function LeadWorkspace({
   const [action, setAction] = useState<WorkspaceAction | null>(null);
   const [editDetailsOpen, setEditDetailsOpen] = useState(false);
   const [proposalDialog, setProposalDialog] = useState(false);
-  const [proposalAction, setProposalAction] = useState<ProposalActionType | null>(null);
   const [selectedStage, setSelectedStage] = useState<PipelineLeadStatus>(getLeadStage(lead));
   const [activityTab, setActivityTab] = useState<ActivityTab>("meetings");
   const [pendingStage, setPendingStage] = useState<PipelineLeadStatus | null>(null);
   const [completedStageAction, setCompletedStageAction] = useState<PipelineLeadStatus | null>(null);
+  const [showPreviousProposals, setShowPreviousProposals] = useState(false);
   const [error, setError] = useState("");
   const proposals = proposalResponse?.data ?? EMPTY_PROPOSALS;
   const tasks = taskResponse?.data ?? EMPTY_TASKS;
@@ -666,7 +663,6 @@ export function LeadWorkspace({
   const isOpen = outcome === "open";
   const isBusy = updateLead.isPending || updateAdminLead.isPending || createTask.isPending || scheduleMeeting.isPending;
   const revisions = proposal?.revisions ?? EMPTY_REVISIONS;
-  const proposalEvents = proposal?.negotiationEvents ?? EMPTY_PROPOSAL_EVENTS;
   const currentStage = getLeadStage(lead);
   const normalizedStatus = getLeadBoardColumn(lead);
   const proposalWorkspaceHref = proposal
@@ -764,24 +760,11 @@ export function LeadWorkspace({
 
     revisions.forEach((revision: ProposalRevision) => {
       items.push({
-        id: `proposal-revision-${revision._id}`,
-        title: `Proposal revision ${revision.revisionNumber} saved`,
-        detail: `${formatCurrency(revision.value, revision.currency)} · ${(revision.scope ?? revision.testingScope ?? []).join(", ") || "Scope not set"} · Status at creation: ${revision.statusAtCreation}`,
-        date: timestamp(revision.preparedAt),
+        id: `proposal-revision-${revision._id || revision.revisionNumber}`,
+        title: `Proposal Revision ${revision.revisionNumber} (Snapshot)`,
+        detail: `${formatCurrency(revision.value, revision.currency)} · ${(revision.scope ?? revision.testingScope ?? []).join(", ") || "Scope not set"} · Status: Revised`,
+        date: timestamp(revision.createdAt),
         actor: getActorName(revision.preparedBy),
-        kind: "proposal",
-        href: proposalWorkspaceHref,
-      });
-    });
-
-    proposalEvents.forEach((event: ProposalNegotiationEvent) => {
-      const revisionNumber = getEventRevisionNumber(event);
-      items.push({
-        id: `proposal-event-${event._id}`,
-        title: `${event.fromStatus ? `${event.fromStatus} → ` : ""}${event.toStatus}`,
-        detail: [revisionNumber && `Revision ${revisionNumber}`, event.customerMessage && `Customer: ${event.customerMessage}`, event.note].filter(Boolean).join(" · "),
-        date: timestamp(event.occurredAt),
-        actor: getActorName(event.actorId),
         kind: "proposal",
         href: proposalWorkspaceHref,
       });
@@ -813,7 +796,7 @@ export function LeadWorkspace({
     });
 
     return items.filter((item) => item.date > 0).sort((a, b) => b.date - a.date);
-  }, [lead.createdAt, lead.latestRemark, lead.timeline, lead.updatedAt, meetings, proposalEvents, proposalWorkspaceHref, revisions, tasks]);
+  }, [lead.createdAt, lead.latestRemark, lead.timeline, lead.updatedAt, meetings, proposalWorkspaceHref, revisions, tasks]);
 
   const activityTabItems: Record<ActivityTab, ActivityItem[]> = {
     meetings: activity.filter((item) => item.kind === "meeting"),
@@ -859,10 +842,6 @@ export function LeadWorkspace({
         setError("Proposal history is still loading. Please try again.");
         return;
       }
-      if (proposal?.status === "Won") {
-        setError("This proposal has already been won. Its lifecycle is complete.");
-        return;
-      }
       if (!proposal) {
         setProposalDialog(true);
         return;
@@ -870,12 +849,8 @@ export function LeadWorkspace({
     }
     if (stage === "Negotiation") {
       if (!proposal) {
-        setError("A proposal is required before moving this lead into Negotiation.");
-        return;
-      }
-      if (completedStageAction !== stage) {
-        setPendingStage(stage);
-        setAction("note");
+        setError("A proposal is required before moving to Negotiation. Please create a proposal first.");
+        setProposalDialog(true);
         return;
       }
     }
@@ -1017,8 +992,10 @@ export function LeadWorkspace({
         />
       )}
       {proposalDialog && (
-        <ProposalStageModal
-          lead={lead}
+        <ProposalModal
+          isOpen={proposalDialog}
+          leadId={lead._id}
+          leadName={`${lead.firstName} ${lead.lastName || ""}`.trim()}
           existingProposal={proposal}
           onClose={() => setProposalDialog(false)}
           onSaved={() => {
@@ -1028,36 +1005,12 @@ export function LeadWorkspace({
               queryClient.invalidateQueries({ queryKey: ["admin", "lead", lead._id] }),
               queryClient.invalidateQueries({ queryKey: ["proposals"] }),
               queryClient.invalidateQueries({ queryKey: ["admin", "proposals"] }),
-            ]);
-          }}
-          onSent={() => {
-            setProposalDialog(false);
-            setSelectedStage("Proposal Sent");
-            void Promise.all([
-              queryClient.invalidateQueries({ queryKey: ["leads", lead._id, "journey"] }),
-              queryClient.invalidateQueries({ queryKey: ["admin", "lead", lead._id] }),
-              queryClient.invalidateQueries({ queryKey: ["proposals"] }),
-              queryClient.invalidateQueries({ queryKey: ["admin", "proposals"] }),
+              queryClient.invalidateQueries({ queryKey: ["leads"] }),
             ]);
           }}
         />
       )}
-      {proposalAction && proposal && (
-        <ProposalDecisionModal
-          proposal={proposal}
-          actionType={proposalAction}
-          onClose={() => setProposalAction(null)}
-          onSuccess={() => {
-            setProposalAction(null);
-            void Promise.all([
-              queryClient.invalidateQueries({ queryKey: ["leads", lead._id, "journey"] }),
-              queryClient.invalidateQueries({ queryKey: ["admin", "lead", lead._id] }),
-              queryClient.invalidateQueries({ queryKey: ["proposals"] }),
-              queryClient.invalidateQueries({ queryKey: ["admin", "proposals"] }),
-            ]);
-          }}
-        />
-      )}
+
 
       <div className="sticky top-0 z-40 -mx-4 border-b border-slate-200 bg-slate-50 px-4 pb-3 pt-1 shadow-md sm:-mx-5 sm:px-5">
         <header className="flex flex-wrap items-center justify-between gap-4">
@@ -1174,10 +1127,166 @@ export function LeadWorkspace({
                   </button>
                 </div>
               )}
-              {currentStage === "Proposal Sent" && proposal && (
-                <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-100 bg-amber-50/60 p-3 text-xs text-amber-900">
-                  Proposal is <strong>{proposal.status}</strong>. Negotiation history is recorded on the proposal.
-                  <button type="button" onClick={() => setProposalAction("negotiate")} disabled={!["Proposal Sent", "Negotiation"].includes(proposal.status)} className="ml-auto rounded-md border border-amber-200 bg-white px-2.5 py-1.5 font-medium hover:bg-amber-50 disabled:opacity-50">Record customer response</button>
+            </div>
+          </Panel>
+
+          {/* Dedicated Proposal Section */}
+          <Panel>
+            <SectionHeading
+              icon={<FileText size={16} />}
+              title="Proposal"
+              caption="Active commercial proposal and historical revision snapshots"
+              action={
+                proposal ? (
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                      Active
+                    </span>
+                    <Link
+                      href={proposalWorkspaceHref}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    >
+                      Proposal View <ChevronRight size={12} />
+                    </Link>
+                  </div>
+                ) : (
+                  isOpen ? (
+                    <button
+                      type="button"
+                      onClick={() => setProposalDialog(true)}
+                      className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover shadow-xs transition"
+                    >
+                      <Plus size={13} /> Create Proposal
+                    </button>
+                  ) : null
+                )
+              }
+            />
+            <div id="proposal-history" className="scroll-mt-36 p-5">
+              {!proposal ? (
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center">
+                  <FileText size={24} className="mx-auto text-slate-400 mb-2" />
+                  <p className="text-xs font-semibold text-slate-700">No proposal has been created yet.</p>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    You can create a proposal at any stage of the lead lifecycle.
+                  </p>
+                  {isOpen && (
+                    <button
+                      type="button"
+                      onClick={() => setProposalDialog(true)}
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover shadow-xs transition"
+                    >
+                      <Plus size={13} /> Create Proposal
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Current Active Proposal Card */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/40 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold text-slate-900">Current Proposal</span>
+                          <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                            Active
+                          </span>
+                          <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                            Revision {proposal.currentRevisionNumber || 1}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Created {formatDate(proposal.createdAt)}
+                        </p>
+                      </div>
+
+                      {isOpen && (
+                        <button
+                          type="button"
+                          onClick={() => setProposalDialog(true)}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-primary-hover transition"
+                        >
+                          <Pencil size={12} /> Edit Proposal (Create Snapshot)
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid gap-3 pt-3 sm:grid-cols-2 text-xs">
+                      <div>
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 block">Offer Amount</span>
+                        <span className="font-bold text-slate-900 text-sm">
+                          {formatCurrency(proposal.value, proposal.currency || "INR")}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 block">Scope of Services</span>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {(proposal.testingScope || []).map((scope: string) => (
+                            <span key={scope} className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 font-medium">
+                              {scope}
+                            </span>
+                          ))}
+                          {(!proposal.testingScope || proposal.testingScope.length === 0) && (
+                            <span className="text-[11px] text-slate-400 italic">No scope specified</span>
+                          )}
+                        </div>
+                      </div>
+                      {proposal.commercialTerms && (
+                        <div className="sm:col-span-2 mt-1 rounded-lg bg-white border border-slate-200 p-2.5">
+                          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 block mb-1">Commercial Terms &amp; Conditions</span>
+                          <p className="whitespace-pre-wrap text-slate-700 text-xs">{proposal.commercialTerms}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Previous Proposals Snapshots Toggle */}
+                  {revisions.length > 0 && (
+                    <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-xs font-semibold text-slate-800">
+                            Previous Proposal Revisions ({revisions.length} snapshot{revisions.length > 1 ? "s" : ""})
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            Historical snapshots archived when proposal was revised
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowPreviousProposals((prev) => !prev)}
+                          className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                        >
+                          {showPreviousProposals ? "Hide Previous Proposals" : "View Previous Proposals"}
+                        </button>
+                      </div>
+
+                      {showPreviousProposals && (
+                        <div className="mt-3 space-y-2.5 border-t border-slate-100 pt-3">
+                          {[...revisions]
+                            .sort((a, b) => b.revisionNumber - a.revisionNumber)
+                            .map((rev) => (
+                              <div key={rev._id || rev.revisionNumber} className="rounded-lg border border-slate-100 bg-slate-50/70 p-3 text-xs">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold text-slate-800">Revision {rev.revisionNumber} (Snapshot)</span>
+                                  <span className="rounded bg-slate-200/80 px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                                    Revised
+                                  </span>
+                                </div>
+                                <p className="mt-1 font-semibold text-slate-900">{formatCurrency(rev.value, rev.currency)}</p>
+                                <p className="mt-0.5 text-[11px] text-slate-600">{(rev.scope ?? rev.testingScope ?? []).join(", ") || "No scope specified"}</p>
+                                {rev.commercialTerms && (
+                                  <p className="mt-1 text-[11px] text-slate-500 italic">&ldquo;{rev.commercialTerms}&rdquo;</p>
+                                )}
+                                {rev.createdAt && (
+                                  <p className="mt-1 text-[10px] text-slate-400">Archived on {formatDate(rev.createdAt, true)}</p>
+                                )}
+                              </div>
+                            ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1286,127 +1395,6 @@ export function LeadWorkspace({
             </div>
           </Panel>
 
-          <Panel>
-            <SectionHeading
-              icon={<FileText size={16} />}
-              title="Proposal & revision history"
-              caption="One canonical proposal with a preserved revision and customer-decision history."
-              action={proposal ? <Link href={proposalWorkspaceHref} className={BUTTON_CLASS}>Open proposal page <ChevronRight size={13} /></Link> : null}
-            />
-            <div id="proposal-history" className="scroll-mt-36 p-5">
-              {proposalsLoading ? (
-                <p className="text-xs text-slate-500">Loading proposal history…</p>
-              ) : proposalsError ? (
-                <p role="alert" className="text-xs text-rose-700">Proposal history could not be loaded: {getErrorMessage(proposalsError)}</p>
-              ) : !proposal ? (
-                <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-4 py-8 text-center">
-                  <FileText size={22} className="mx-auto text-slate-400" />
-                  <p className="mt-2 text-sm font-medium text-slate-800">No proposal yet</p>
-                  <p className="mt-1 text-xs text-slate-500">Create the lead’s canonical proposal draft here or move the lead into Proposal Sent to start the required workflow.</p>
-                  <button type="button" disabled={!isOpen} onClick={() => setProposalDialog(true)} className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-white hover:bg-primary-hover disabled:opacity-50"><Plus size={14} /> Create proposal draft</button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <ProposalStageWorkflow
-                    proposal={proposal}
-                    lead={lead}
-                    isOpen={isOpen}
-                    onOpenEditRevision={() => setProposalDialog(true)}
-                    onOpenAction={(type) => setProposalAction(type)}
-                  />
-
-                  <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Current canonical proposal</p>
-                      <p className="mt-1 text-base font-semibold text-slate-900">{formatCurrency(proposal.currentRevision?.value ?? proposal.value, proposal.currentRevision?.currency ?? proposal.currency)}</p>
-                      <p className="mt-1 text-xs text-slate-600">{(proposal.currentRevision?.scope ?? proposal.currentRevision?.testingScope ?? proposal.testingScope ?? []).join(", ") || "Scope not set"}</p>
-                      <p className="mt-1 text-[11px] text-slate-500">Updated {formatDate(proposal.updatedAt)}</p>
-                    </div>
-                    <span className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${proposalStatusClass(proposal.status)}`}>{formatProposalStage(proposal.status)}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Link href={proposalWorkspaceHref} className={BUTTON_CLASS}><FileText size={14} /> View full proposal page</Link>
-                    {proposal.status === "Draft" && isOpen && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!["Proposal Sent", "Negotiation"].includes(lead.status)) {
-                            setError("The lead must be in the 'Proposal Sent' or 'Negotiation' stage to send a proposal. Move the lead stage first or keep as draft.");
-                            return;
-                          }
-                          setProposalAction("send");
-                        }}
-                        className={BUTTON_CLASS}
-                      >
-                        <Send size={14} /> Review and send draft
-                      </button>
-                    )}
-                    {["Proposal Sent", "Negotiation"].includes(proposal.status) && isOpen && <button type="button" onClick={() => setProposalAction("negotiate")} className={BUTTON_CLASS}><MessageSquare size={14} /> Record negotiation</button>}
-                  </div>
-
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    <section>
-                      <h3 className="mb-2 text-xs font-semibold text-slate-800">Saved revisions <span className="font-normal text-slate-500">({revisions.length})</span></h3>
-                      {revisions.length === 0 ? <p className="text-xs text-slate-500">No revision details were returned.</p> : (
-                        <ol className="space-y-2">
-                          {[...revisions].sort((a, b) => a.revisionNumber - b.revisionNumber).map((revision) => {
-                            const revisionEvents = proposalEvents.filter((event) => getEventRevisionId(event) === revision._id || getEventRevisionNumber(event) === revision.revisionNumber);
-                            return (
-                              <li key={revision._id} className="rounded-lg border border-slate-200 p-3">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <p className="text-xs font-semibold text-slate-800">Revision {revision.revisionNumber}</p>
-                                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">Status at creation: {revision.statusAtCreation}</span>
-                                </div>
-                                <p className="mt-1 text-xs font-medium text-slate-800">{formatCurrency(revision.value, revision.currency)}</p>
-                                <p className="mt-1 text-[11px] text-slate-500">{(revision.scope ?? revision.testingScope ?? []).join(", ") || "No scope recorded"}</p>
-                                {revision.reason && <p className="mt-1 text-[11px] text-slate-500">Revision reason: {revision.reason}</p>}
-                                <p className="mt-2 text-[10px] text-slate-500">Prepared {formatDate(revision.preparedAt)}</p>
-                                <div className="mt-2 border-t border-slate-100 pt-2">
-                                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Progression</p>
-                                  {revisionEvents.length === 0 ? <p className="mt-1 text-[11px] text-slate-500">No send or customer-decision event linked to this revision yet.</p> : (
-                                    <ul className="mt-1 space-y-1">
-                                      {revisionEvents.map((event) => (
-                                        <li key={event._id} className="flex flex-wrap items-center justify-between gap-x-2 text-[11px] text-slate-600">
-                                          <span>{event.fromStatus ? `${event.fromStatus} → ` : ""}{event.toStatus}</span>
-                                          <time>{formatDate(event.occurredAt, true)}</time>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  )}
-                                </div>
-                              </li>
-                            );
-                          })}
-                        </ol>
-                      )}
-                    </section>
-                    <section>
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <h3 className="text-xs font-semibold text-slate-800">Proposal progression <span className="font-normal text-slate-500">({proposalEvents.length})</span></h3>
-                        <Link href={proposalWorkspaceHref} className="text-[11px] font-medium text-primary hover:underline">All proposal actions</Link>
-                      </div>
-                      {proposalEvents.length === 0 ? <p className="text-xs text-slate-500">No send or customer-decision activity recorded yet.</p> : (
-                        <ol className="space-y-2">
-                          {[...proposalEvents].sort((a, b) => timestamp(b.occurredAt) - timestamp(a.occurredAt)).map((event) => (
-                            <li key={event._id} className="rounded-lg border border-slate-200 bg-white p-3">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs font-medium text-slate-800">{event.fromStatus ? `${event.fromStatus} → ` : ""}{event.toStatus}</span>
-                                <time className="text-[10px] text-slate-500">{formatDate(event.occurredAt, true)}</time>
-                              </div>
-                              {getEventRevisionNumber(event) && <p className="mt-1 text-[10px] text-slate-500">Revision {getEventRevisionNumber(event)}</p>}
-                              {event.customerMessage && <p className="mt-1 text-xs text-slate-700">Customer: {event.customerMessage}</p>}
-                              {event.note && <p className="mt-1 text-xs text-slate-500">{event.note}</p>}
-                              <p className="mt-1 text-[10px] text-slate-500">Recorded by {getActorName(event.actorId as unknown as User | string)}</p>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </section>
-                  </div>
-                </div>
-              )}
-            </div>
-          </Panel>
         </div>
 
         <aside className="space-y-5">
@@ -1456,19 +1444,4 @@ function Detail({ label, value, icon, href }: { label: string; value: string; ic
   );
 }
 
-function formatProposalStage(status: Proposal["status"] | string): string {
-  if (status === "Draft") return "Draft";
-  if (status === "Proposal Sent" || status === "Sent") return "Proposal Sent";
-  if (status === "Negotiation" || status === "In Negotiation" || status === "Revision") return "Negotiation";
-  if (status === "Won" || status === "Accepted") return "Won";
-  if (status === "Lost" || status === "Rejected" || status === "Declined") return "Lost";
-  return status;
-}
 
-function proposalStatusClass(status: Proposal["status"] | string): string {
-  if (status === "Won" || status === "Accepted") return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (status === "Lost" || status === "Rejected" || status === "Declined") return "border-rose-200 bg-rose-50 text-rose-700";
-  if (status === "Proposal Sent" || status === "Sent") return "border-blue-200 bg-blue-50 text-blue-700";
-  if (status === "Negotiation" || status === "In Negotiation" || status === "Revision") return "border-amber-200 bg-amber-50 text-amber-800";
-  return "border-slate-200 bg-slate-50 text-slate-700";
-}

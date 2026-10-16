@@ -276,6 +276,11 @@ function ActivityModal({
       return;
     }
 
+    if (!description.trim()) {
+      setValidationError("Activity description is required.");
+      return;
+    }
+
     if (kind === "task") {
       let parsedDueDate = dueDate ? new Date(`${dueDate}T00:00:00`).getTime() : NaN;
       if (!Number.isFinite(parsedDueDate)) {
@@ -636,8 +641,9 @@ function ActivityModal({
           )}
 
           {/* Full-width Description */}
-          <UniversalModalField label="Description" caption="optional" colSpan="full">
+          <UniversalModalField label="Description" required colSpan="full">
             <textarea
+              required
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all min-h-20 resize-y outline-none"
               maxLength={2000}
               value={description}

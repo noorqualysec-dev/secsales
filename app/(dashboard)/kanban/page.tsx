@@ -22,8 +22,7 @@ import { snapCenterToCursor } from "@dnd-kit/modifiers";
 import { useLeads, useUpdateLead } from "@/app/hooks/useLeads";
 import { useCreateTask, useScheduleMeeting } from "@/app/hooks/useProductivity";
 import { useProposals } from "@/app/hooks/useProposals";
-import { ProposalStageModal } from "@/app/components/kanban/ProposalStageModal";
-import { NegotiationStageModal } from "@/app/components/kanban/NegotiationStageModal";
+import { ProposalModal } from "@/app/components/proposals/ProposalModal";
 import { QuickNoteModal } from "@/app/components/kanban/QuickNoteModal";
 import type { Lead, LeadOutcome, Proposal, TaskPriority } from "@/app/types";
 import {
@@ -581,7 +580,6 @@ export default function KanbanPage() {
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
   const [stageAction, setStageAction] = useState<StageAction | null>(null);
   const [proposalLead, setProposalLead] = useState<Lead | null>(null);
-  const [negotiation, setNegotiation] = useState<{ lead: Lead; proposal: Proposal } | null>(null);
   const [stageActionError, setStageActionError] = useState("");
 
   // Local state for immediate UI feedback during drag
@@ -695,10 +693,6 @@ export default function KanbanPage() {
         setProposalLead(originalLead);
         return;
       }
-      if (proposal.status === "Won" || (proposal.status as string) === "Accepted") {
-        setStageActionError("This proposal has already been accepted and cannot be sent again.");
-        return;
-      }
       moveLeadToStage(originalLead, finalColumn);
       return;
     }
@@ -709,11 +703,11 @@ export default function KanbanPage() {
         return;
       }
       if (!proposal) {
-        setStageActionError("A proposal is required before moving a lead into Negotiation.");
-        setLocalLeads(null);
+        setStageActionError("A proposal is required before moving a lead to Negotiation. Please create a proposal first.");
+        setProposalLead(originalLead);
         return;
       }
-      setNegotiation({ lead: originalLead, proposal });
+      moveLeadToStage(originalLead, finalColumn);
       return;
     }
     moveLeadToStage(originalLead, finalColumn);
@@ -859,27 +853,15 @@ export default function KanbanPage() {
         />
       )}
       {proposalLead && (
-        <ProposalStageModal
-          lead={proposalLead}
-          existingProposal={proposals.find((proposal) => getProposalLeadId(proposal) === proposalLead._id)}
+        <ProposalModal
+          isOpen={Boolean(proposalLead)}
+          leadId={proposalLead._id}
+          leadName={`${proposalLead.firstName} ${proposalLead.lastName || ""}`.trim()}
+          existingProposal={proposals.find((p) => getProposalLeadId(p) === proposalLead._id)}
           onClose={() => setProposalLead(null)}
-          onSent={() => {
+          onSaved={() => {
+            moveLeadToStage(proposalLead, "Proposal Sent");
             setProposalLead(null);
-            setLocalLeads(null);
-          }}
-        />
-      )}
-      {negotiation && (
-        <NegotiationStageModal
-          lead={negotiation.lead}
-          proposal={negotiation.proposal}
-          onClose={() => setNegotiation(null)}
-          onSkip={() => {
-            moveLeadToStage(negotiation.lead, "Negotiation");
-            setNegotiation(null);
-          }}
-          onComplete={() => {
-            setNegotiation(null);
             setLocalLeads(null);
           }}
         />

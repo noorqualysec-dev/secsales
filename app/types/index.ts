@@ -182,52 +182,37 @@ export interface CompanyDetails {
   members: CompanyMember[];
 }
 
-export type ProposalStatus = "Draft" | "Proposal Sent" | "Negotiation" | "Won" | "Lost";
+export type ProposalStatus = "active" | "revised";
+
+export interface ProposalRevision {
+  _id?: string;
+  revisionNumber: number;
+  value?: number;
+  currency?: string;
+  testingScope?: string[];
+  scope?: string[];
+  commercialTerms?: string;
+  status?: "revised" | string;
+  preparedBy?: User | string;
+  createdAt?: string;
+}
 
 export interface Proposal {
   _id: string;
-  lead: Lead | string;
+  lead?: Lead | string;
   leadId?: Lead | string;
-  createdBy: User | string;
-  value?: number | string;
+  createdBy?: User | string;
+  value?: number;
   currency?: string;
   testingScope?: string[];
+  commercialTerms?: string;
   status: ProposalStatus;
-  notes?: string;
-  currentRevision?: ProposalRevision | null;
+  currentRevisionNumber?: number;
   revisions?: ProposalRevision[];
-  negotiationEvents?: ProposalNegotiationEvent[];
   createdAt: string;
   updatedAt: string;
 }
 
-export interface ProposalRevision {
-  _id: string;
-  revisionNumber: number;
-  statusAtCreation: ProposalStatus;
-  preparedBy?: User | string;
-  value?: number | string;
-  currency?: string;
-  scope?: string[];
-  testingScope?: string[];
-  commercialTerms?: string;
-  notes?: string;
-  reason?: string;
-  preparedAt?: string;
-}
-
-export interface ProposalNegotiationEvent {
-  _id: string;
-  type: string;
-  fromStatus?: ProposalStatus;
-  toStatus: ProposalStatus;
-  customerMessage?: string;
-  note?: string;
-  revisionNumber?: number;
-  revisionId?: ProposalRevision | string;
-  actorId?: Pick<User, "_id" | "name" | "email"> | string;
-  occurredAt: string;
-}
 
 export type TaskStatus =
   | "Pending"
