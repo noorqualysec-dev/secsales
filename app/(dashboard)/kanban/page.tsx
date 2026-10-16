@@ -142,7 +142,7 @@ const KanbanCardContent = memo(({
   const column = getLeadBoardColumn(lead) as BoardColumn;
   const leadName = `${lead.firstName} ${lead.lastName ?? ""}`.trim();
   const ownerName = typeof lead.assignedTo === "object" && lead.assignedTo ? lead.assignedTo.name : "Unassigned";
-  const isProposalStage = ["Proposal Preparation", "Proposal Sent", "Negotiation"].includes(column);
+  const isProposalStage = ["Proposal Sent", "Negotiation"].includes(column);
 
   const cardContent = (
     <article

@@ -15,12 +15,8 @@ export type LeadStatus =
   | "Lead Captured"
   | "Discovery Call Scheduled"
   | "Requirement Gathering"
-  | "Pre-Assessment Form Sent"
-  | "Proposal Preparation"
   | "Proposal Sent"
-  | "Negotiation"
-  | "Won"
-  | "Lost";
+  | "Negotiation";
 
 export type LeadPipelineStatus =
   | "Lead Captured"
@@ -101,11 +97,48 @@ export interface CompanyInsights {
   accountNotes?: string;
 }
 
+export interface Company {
+  _id: string;
+  name: string;
+  region?: LeadRegion;
+  country?: string;
+  industry?: string;
+  employeeStrength?: string;
+  description?: string;
+  createdBy?: User | string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface Contact {
+  _id: string;
+  companyId?: string | Company;
+  name: string;
+  email: string;
+  phoneCountryCode?: string;
+  phone?: string;
+  designation?: string;
+  description?: string;
+  isPrimary?: boolean;
+  createdBy?: User | string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface Lead {
   _id: string;
-  firstName: string;
+  title?: string;
+  description?: string;
+  discoverySource?: string;
+  leadType?: "inbound" | "outbound";
+  stage?: LeadStatus;
+  companyId?: Company | string;
+  primaryContactId?: Contact | string;
+  stakeholderIds?: (Contact | string)[];
+
+  firstName?: string;
   lastName?: string;
-  email: string;
+  email?: string;
   designation?: string;
   employeeStrength?: string;
   phone?: string;

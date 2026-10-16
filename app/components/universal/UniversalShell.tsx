@@ -6,7 +6,7 @@ import { UniversalSidebar } from "./UniversalSidebar";
 import { UniversalHeader } from "./UniversalHeader";
 import { AccessDenied } from "./AccessDenied";
 import { useRBAC } from "@/app/core/rbac/RBACContext";
-import { clearPrimarySession, clearAdminSession } from "@/app/utils/session";
+import { clearAllSessions } from "@/app/utils/session";
 import type { User } from "@/app/types";
 
 // Page Title Mapping
@@ -35,8 +35,7 @@ export function UniversalShell({
   const { canAccessModule } = useRBAC();
 
   const handleLogout = () => {
-    clearPrimarySession(true);
-    clearAdminSession(true);
+    clearAllSessions(true);
     router.push("/login");
   };
 

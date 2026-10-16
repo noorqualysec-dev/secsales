@@ -164,8 +164,9 @@ function splitContactPersonName(fullName: string): { firstName: string; lastName
 
 
 
-function leadFullName(lead: Pick<Lead, "firstName" | "lastName">): string {
-  return `${lead.firstName} ${lead.lastName ?? ""}`.trim();
+function leadFullName(lead: { firstName?: string; lastName?: string; title?: string }): string {
+  const name = `${lead.firstName || ""} ${lead.lastName ?? ""}`.trim();
+  return name || lead.title || "Untitled Lead";
 }
 
 // ── Components ────────────────────────────────────────────────────────────────
@@ -747,7 +748,7 @@ export default function LeadsPage() {
                                 ? "bg-rose-50 text-rose-600 border-rose-100"
                                 : "bg-primary-light text-primary border-primary/20"
                           }`}>
-                            {lead.firstName[0]}
+                            {(lead.firstName?.[0] || lead.title?.[0] || "L").toUpperCase()}
                           </div>
                           <div>
                             <p className="text-xs font-semibold text-slate-900">{leadFullName(lead)}</p>

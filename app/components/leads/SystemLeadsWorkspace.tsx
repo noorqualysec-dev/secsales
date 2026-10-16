@@ -445,10 +445,12 @@ export function SystemLeadsWorkspace() {
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
                            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/20 bg-primary-light text-xs font-semibold text-primary shrink-0">
-                            {lead.firstName[0]}
+                            {(lead.firstName?.[0] || lead.title?.[0] || "L").toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-slate-900 truncate">{lead.firstName} {lead.lastName}</p>
+                            <p className="text-xs font-semibold text-slate-900 truncate">
+                              {lead.title || `${lead.firstName || ""} ${lead.lastName || ""}`.trim() || "Lead"}
+                            </p>
                             <p className="mt-0.5 text-[11px] text-slate-500 truncate">Source rep: {typeof lead.createdBy === "object" ? lead.createdBy.name : "System"}</p>
                           </div>
                         </div>

@@ -5,8 +5,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/app/services/api";
 import type { User } from "@/app/types";
 import {
-  ADMIN_AUTH_EVENT,
-  ADMIN_USER_KEY,
   PRIMARY_AUTH_EVENT,
   PRIMARY_USER_KEY,
   readStoredUser,
@@ -71,20 +69,13 @@ export function useUpdateProfile() {
         const updatedUser = response.data;
         queryClient.setQueryData(["userProfile"], updatedUser);
 
-        // Synchronize local session storage for both standard and admin auth
+        // Synchronize local session storage
         if (typeof window !== "undefined") {
           const storedPrimary = readStoredUser(localStorage.getItem(PRIMARY_USER_KEY));
           if (storedPrimary) {
             const nextPrimary = { ...storedPrimary, name: updatedUser.name };
             localStorage.setItem(PRIMARY_USER_KEY, JSON.stringify(nextPrimary));
             window.dispatchEvent(new Event(PRIMARY_AUTH_EVENT));
-          }
-
-          const storedAdmin = readStoredUser(localStorage.getItem(ADMIN_USER_KEY));
-          if (storedAdmin) {
-            const nextAdmin = { ...storedAdmin, name: updatedUser.name };
-            localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(nextAdmin));
-            window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
           }
         }
       }

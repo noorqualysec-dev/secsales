@@ -8,14 +8,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/app/services/api";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
-import { canAccessAdminPortal } from "@/app/utils/permissions";
 import {
   PRIMARY_AUTH_EVENT,
-  ADMIN_AUTH_EVENT,
   PRIMARY_TOKEN_KEY,
-  ADMIN_TOKEN_KEY,
   PRIMARY_USER_KEY,
-  ADMIN_USER_KEY,
   getAuthenticatedHomeRoute,
   persistSession,
   clearAllSessions,
@@ -60,12 +56,8 @@ export default function LoginPage() {
       return;
     }
 
-    const token =
-      localStorage.getItem(PRIMARY_TOKEN_KEY) ??
-      localStorage.getItem(ADMIN_TOKEN_KEY);
-    const user =
-      readStoredUser(localStorage.getItem(PRIMARY_USER_KEY)) ??
-      readStoredUser(localStorage.getItem(ADMIN_USER_KEY));
+    const token = localStorage.getItem(PRIMARY_TOKEN_KEY);
+    const user = readStoredUser(localStorage.getItem(PRIMARY_USER_KEY));
 
     if (token && user) {
       router.replace(getAuthenticatedHomeRoute(user.role));
@@ -93,14 +85,12 @@ export default function LoginPage() {
         accessToken,
         refreshToken,
         sessionId,
-        token: legacyToken,
         ...userData
       } = responseData;
 
       const user = userData.user || userData;
-      const effectiveAccessToken = accessToken || legacyToken;
 
-      if (!effectiveAccessToken || !user?._id) {
+      if (!accessToken || !refreshToken || !user?._id) {
         setError("The sign-in response was incomplete. Please try again.");
         return;
       }
@@ -108,21 +98,9 @@ export default function LoginPage() {
       await queryClient.cancelQueries();
       queryClient.clear();
 
-      // Use persistSession with access and refresh tokens
-      if (refreshToken) {
-        persistSession(effectiveAccessToken, refreshToken, user, false);
-      } else {
-        // Legacy fallback (shouldn't happen with new backend, but safe)
-        localStorage.setItem(PRIMARY_TOKEN_KEY, effectiveAccessToken);
-        localStorage.setItem(PRIMARY_USER_KEY, JSON.stringify(user));
-        if (canAccessAdminPortal(user.role)) {
-          localStorage.setItem(ADMIN_TOKEN_KEY, effectiveAccessToken);
-          localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
-        }
-      }
+      persistSession(accessToken, refreshToken, user, false);
 
       window.dispatchEvent(new Event(PRIMARY_AUTH_EVENT));
-      window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
 
       router.push("/dashboard");
     },

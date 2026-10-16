@@ -201,14 +201,12 @@ export default function AnalyticalDashboardPage() {
     const total = scopedLeads.length;
     const activeLeads = scopedLeads.filter(
       (l) =>
-        l.status !== "Won" &&
-        l.status !== "Lost" &&
         l.outcome !== "won" &&
         l.outcome !== "lost" &&
         l.outcome !== "cancelled"
     );
-    const wonLeads = scopedLeads.filter((l) => l.status === "Won" || l.outcome === "won");
-    const lostLeads = scopedLeads.filter((l) => l.status === "Lost" || l.outcome === "lost");
+    const wonLeads = scopedLeads.filter((l) => l.outcome === "won");
+    const lostLeads = scopedLeads.filter((l) => l.outcome === "lost");
 
     const totalPipelineValue = activeLeads.reduce((acc, l) => acc + getLeadDealValue(l), 0);
     const wonPipelineValue = wonLeads.reduce((acc, l) => acc + getLeadDealValue(l), 0);
@@ -224,9 +222,7 @@ export default function AnalyticalDashboardPage() {
     }
 
     activeLeads.forEach((l) => {
-      let stageKey = l.status;
-      if (stageKey === "Pre-Assessment Form Sent") stageKey = "Requirement Gathering";
-      if (stageKey === "Proposal Preparation") stageKey = "Proposal Sent";
+      const stageKey = l.status;
 
       if (!stageCounts[stageKey]) {
         stageCounts[stageKey] = { count: 0, value: 0 };

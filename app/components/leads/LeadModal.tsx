@@ -1,16 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { Lead, LeadContact, LeadOutcome, LeadRegion, LeadSource } from "@/app/types";
+import { useState } from "react";
+import type { Lead, LeadOutcome, LeadRegion, LeadSource } from "@/app/types";
 import { PIPELINE_LEAD_STATUSES, getLeadOutcome, getLeadStage, type PipelineLeadStatus } from "@/app/lib/leadStatus";
 import type { LeadPayload } from "@/app/hooks/useLeads";
 import { useAuth } from "@/app/hooks/useAuth";
 import { useAdminUsers } from "@/app/hooks/useAdmin";
+import { useCompaniesList } from "@/app/hooks/useCompanies";
+import { useContactsList } from "@/app/hooks/useContacts";
 import {
   Briefcase,
   Building2,
+  Check,
   CheckCircle2,
+  Info,
   Plus,
+  Trash2,
+  UserCheck,
   UserPlus2,
   Users,
   X,
@@ -60,13 +66,6 @@ export const LEAD_INDUSTRY_PRESETS = [
 
 export const INDUSTRY_OTHER = "__other__";
 
-export const LEAD_FORM_SECTIONS = [
-  { id: "lead-contact", label: "1. Contact" },
-  { id: "lead-company", label: "2. Company" },
-  { id: "lead-qualification", label: "3. Qualification" },
-  { id: "lead-members", label: "4. Stakeholders" },
-];
-
 export const PHONE_COUNTRY_OPTIONS: { name: string; dial: string }[] = [
   { name: "Australia", dial: "+61" },
   { name: "Bangladesh", dial: "+880" },
@@ -112,167 +111,265 @@ export const PHONE_DIAL_OPTIONS = Array.from(
   }))
   .sort((a, b) => a.dial.localeCompare(b.dial, undefined, { numeric: true }));
 
-export function splitLegacyPhone(full: string): { phoneCountryCode: string; phone: string } {
-  const t = full.trim();
-  if (!t) return { phoneCountryCode: "", phone: "" };
-  if (!t.startsWith("+")) {
-    return { phoneCountryCode: "", phone: t.replace(/\D/g, "") };
-  }
-  const sorted = [...PHONE_COUNTRY_OPTIONS].sort((a, b) => b.dial.length - a.dial.length);
-  for (const o of sorted) {
-    if (t.startsWith(o.dial)) {
-      const national = t.slice(o.dial.length).replace(/\D/g, "");
-      return { phoneCountryCode: o.dial, phone: national };
-    }
-  }
-  return { phoneCountryCode: "", phone: t };
-}
-
 // ── Types & Forms ────────────────────────────────────────────────────────────
 
-export type CompanyContactForm = {
+export type StakeholderForm = {
   id?: string;
-  firstName: string;
-  lastName: string;
+  isNew: boolean;
+  name: string;
   email: string;
-  designation: string;
   phoneCountryCode: string;
   phone: string;
+  designation: string;
+  description: string;
 };
 
-export const emptyCompanyContact = (): CompanyContactForm => ({
-  firstName: "",
-  lastName: "",
+export const emptyStakeholder = (): StakeholderForm => ({
+  isNew: true,
+  name: "",
   email: "",
-  designation: "",
-  phoneCountryCode: "",
+  phoneCountryCode: "+91",
   phone: "",
+  designation: "",
+  description: "",
 });
 
 export const emptyForm = {
-  firstName: "",
-  lastName: "",
-  email: "",
-  phoneCountryCode: "",
-  phone: "",
-  company: "",
+  // Top Section: Lead Details
+  title: "",
+  description: "",
+  discoverySource: "website" as LeadSource,
+  leadType: "inbound" as "inbound" | "outbound",
+  stage: "Lead Captured" as PipelineLeadStatus,
+
+  // Company Section
+  companyMode: "new" as "new" | "existing",
+  companyId: "",
+  companyName: "",
+  region: "India" as LeadRegion | "",
   country: "",
-  region: "" as LeadRegion | "",
   industrySelect: "",
   industryOther: "",
-  designation: "",
   employeeStrength: "",
-  status: "Lead Captured" as PipelineLeadStatus,
+  companyDescription: "",
+
+  // Primary Contact Section
+  contactMode: "new" as "new" | "existing",
+  primaryContactId: "",
+  contactName: "",
+  contactEmail: "",
+  contactPhoneCountryCode: "+91",
+  contactPhone: "",
+  contactDesignation: "",
+  contactDescription: "",
+
+  // Stakeholders Section
+  stakeholders: [] as StakeholderForm[],
+
+  // Assignment Section
+  assignedTo: "",
+
+  // Operational / Outcome
   outcome: "open" as LeadOutcome,
   lostReason: "",
-  source: "" as LeadSource,
   latestRemark: "",
   closingDate: 0,
   dealValue: 0,
-  assignedTo: "",
-  contacts: [] as CompanyContactForm[],
-  companyInsights: {
-    hiringSignal: "",
-    recentTrigger: "",
-    nextOpportunity: "",
-    accountNotes: "",
-  },
 };
 
 export type LeadForm = typeof emptyForm;
 
-export function leadContactToForm(contact: LeadContact): CompanyContactForm {
-  return {
-    id: contact.id,
-    firstName: contact.firstName ?? "",
-    lastName: contact.lastName ?? "",
-    email: contact.email ?? "",
-    designation: contact.designation ?? "",
-    phoneCountryCode: contact.phoneCountryCode ?? "",
-    phone: (contact.phone ?? "").replace(/\D/g, ""),
-  };
-}
-
 export function leadToFormInitial(lead: Lead): LeadForm {
-  let phoneCountryCode = lead.phoneCountryCode?.trim() ?? "";
-  let phone = (lead.phone ?? "").trim();
-  if (!phoneCountryCode && phone.startsWith("+")) {
-    const parsed = splitLegacyPhone(phone);
-    phoneCountryCode = parsed.phoneCountryCode;
-    phone = parsed.phone;
-  } else {
-    phone = phone.replace(/\D/g, "");
-  }
+  const comp = typeof lead.companyId === "object" && lead.companyId !== null ? lead.companyId : null;
+  const primary = typeof lead.primaryContactId === "object" && lead.primaryContactId !== null ? lead.primaryContactId : null;
 
-  const ind = lead.industry ?? "";
+  const companyName = comp?.name || lead.company || "";
+  const companyId = comp?._id || (typeof lead.companyId === "string" ? lead.companyId : "");
+
+  const contactName = primary?.name || `${lead.firstName || ""} ${lead.lastName || ""}`.trim();
+  const contactEmail = primary?.email || lead.email || "";
+  const primaryContactId = primary?._id || (typeof lead.primaryContactId === "string" ? lead.primaryContactId : "");
+
+  const ind = comp?.industry || lead.industry || "";
   const presetList = LEAD_INDUSTRY_PRESETS as readonly string[];
   const industrySelect = ind && presetList.includes(ind) ? ind : ind ? INDUSTRY_OTHER : "";
   const industryOther = industrySelect === INDUSTRY_OTHER ? ind : "";
 
+  const stakeholdersList: StakeholderForm[] = [];
+  if (Array.isArray(lead.stakeholderIds)) {
+    for (const sid of lead.stakeholderIds) {
+      if (typeof sid === "object" && sid !== null) {
+        stakeholdersList.push({
+          id: sid._id,
+          isNew: false,
+          name: sid.name || "",
+          email: sid.email || "",
+          phoneCountryCode: sid.phoneCountryCode || "+91",
+          phone: (sid.phone || "").replace(/\D/g, ""),
+          designation: sid.designation || "",
+          description: sid.description || "",
+        });
+      } else if (typeof sid === "string") {
+        stakeholdersList.push({
+          id: sid,
+          isNew: false,
+          name: "",
+          email: "",
+          phoneCountryCode: "+91",
+          phone: "",
+          designation: "",
+          description: "",
+        });
+      }
+    }
+  } else if (Array.isArray(lead.contacts)) {
+    for (const c of lead.contacts) {
+      if (!c.isPrimary) {
+        stakeholdersList.push({
+          id: c.id,
+          isNew: false,
+          name: c.fullName || `${c.firstName || ""} ${c.lastName || ""}`.trim(),
+          email: c.email || "",
+          phoneCountryCode: c.phoneCountryCode || "+91",
+          phone: (c.phone || "").replace(/\D/g, ""),
+          designation: c.designation || "",
+          description: c.notes || "",
+        });
+      }
+    }
+  }
+
+  const assignedToId = typeof lead.assignedTo === "object" && lead.assignedTo !== null
+    ? (lead.assignedTo._id || "")
+    : (lead.assignedTo || "");
+
   return {
-    firstName: lead.firstName,
-    lastName: lead.lastName ?? "",
-    email: lead.email,
-    phoneCountryCode,
-    phone,
-    company: lead.company ?? "",
-    country: lead.country ?? "",
-    region: lead.region ?? "",
+    title: lead.title || (companyName ? `${companyName} Lead` : ""),
+    description: lead.description || "",
+    discoverySource: (lead.discoverySource || lead.source || "website") as LeadSource,
+    leadType: lead.leadType || "inbound",
+    stage: getLeadStage(lead),
+
+    companyMode: companyId ? "existing" : "new",
+    companyId,
+    companyName,
+    region: (comp?.region || lead.region || "India") as LeadRegion,
+    country: comp?.country || lead.country || "",
     industrySelect,
     industryOther,
-    status: getLeadStage(lead),
+    employeeStrength: comp?.employeeStrength || lead.employeeStrength || "",
+    companyDescription: comp?.description || "",
+
+    contactMode: primaryContactId ? "existing" : "new",
+    primaryContactId,
+    contactName,
+    contactEmail,
+    contactPhoneCountryCode: primary?.phoneCountryCode || lead.phoneCountryCode || "+91",
+    contactPhone: (primary?.phone || lead.phone || "").replace(/\D/g, ""),
+    contactDesignation: primary?.designation || lead.designation || "",
+    contactDescription: primary?.description || "",
+
+    stakeholders: stakeholdersList,
+    assignedTo: assignedToId,
+
     outcome: getLeadOutcome(lead),
-    lostReason: lead.lostReason ?? "",
-    source: lead.source,
-    designation: lead.designation ?? "",
-    employeeStrength: lead.employeeStrength ?? "",
+    lostReason: lead.lostReason || "",
     latestRemark: "",
     closingDate: lead.closingDate || 0,
     dealValue: lead.dealValue || 0,
-    assignedTo: typeof lead.assignedTo === "object" && lead.assignedTo !== null ? (lead.assignedTo._id ?? "") : (lead.assignedTo ?? ""),
-    contacts: (lead.contacts ?? []).map(leadContactToForm),
-    companyInsights: {
-      hiringSignal: lead.companyInsights?.hiringSignal ?? "",
-      recentTrigger: lead.companyInsights?.recentTrigger ?? "",
-      nextOpportunity: lead.companyInsights?.nextOpportunity ?? "",
-      accountNotes: lead.companyInsights?.accountNotes ?? "",
-    },
   };
 }
 
 export function formToApiPayload(form: LeadForm): LeadPayload {
-  const { industrySelect, industryOther, contacts, companyInsights, lostReason, ...rest } = form;
   const industry =
-    industrySelect === INDUSTRY_OTHER
-      ? industryOther.trim()
-      : industrySelect.trim();
-  const normalizedLostReason = lostReason.trim();
-  return {
-    ...rest,
-    assignedTo: rest.assignedTo ? rest.assignedTo.trim() : undefined,
-    country: rest.country.trim() || undefined,
-    region: rest.region || undefined,
-    lostReason: rest.outcome === "lost" ? normalizedLostReason : undefined,
+    form.industrySelect === INDUSTRY_OTHER
+      ? form.industryOther.trim()
+      : form.industrySelect.trim();
+
+  const companyPayload = form.companyMode === "new"
+    ? {
+        name: form.companyName.trim(),
+        region: form.region || undefined,
+        country: form.country.trim() || undefined,
+        industry: industry || undefined,
+        employeeStrength: form.employeeStrength || undefined,
+        description: form.companyDescription.trim() || undefined,
+      }
+    : undefined;
+
+  const primaryContactPayload = form.contactMode === "new"
+    ? {
+        name: form.contactName.trim(),
+        email: form.contactEmail.trim().toLowerCase(),
+        phoneCountryCode: form.contactPhoneCountryCode.trim() || undefined,
+        phone: form.contactPhone.replace(/\D/g, "") || undefined,
+        designation: form.contactDesignation.trim() || undefined,
+        description: form.contactDescription.trim() || undefined,
+      }
+    : undefined;
+
+  const stakeholderIds: string[] = [];
+  const newStakeholders: Array<{
+    name: string;
+    email: string;
+    phoneCountryCode?: string;
+    phone?: string;
+    designation?: string;
+    description?: string;
+  }> = [];
+
+  for (const s of form.stakeholders) {
+    if (s.isNew) {
+      if (s.name.trim() && s.email.trim()) {
+        newStakeholders.push({
+          name: s.name.trim(),
+          email: s.email.trim().toLowerCase(),
+          phoneCountryCode: s.phoneCountryCode.trim() || undefined,
+          phone: s.phone.replace(/\D/g, "") || undefined,
+          designation: s.designation.trim() || undefined,
+          description: s.description.trim() || undefined,
+        });
+      }
+    } else if (s.id) {
+      stakeholderIds.push(s.id);
+    }
+  }
+
+  const payload: LeadPayload = {
+    title: form.title.trim(),
+    description: form.description.trim() || undefined,
+    discoverySource: form.discoverySource,
+    source: form.discoverySource,
+    leadType: form.leadType,
+    stage: form.stage,
+    status: form.stage,
+    companyId: form.companyMode === "existing" && form.companyId ? form.companyId : undefined,
+    company: companyPayload,
+    primaryContactId: form.contactMode === "existing" && form.primaryContactId ? form.primaryContactId : undefined,
+    primaryContact: primaryContactPayload,
+    stakeholderIds: stakeholderIds.length ? stakeholderIds : undefined,
+    stakeholders: newStakeholders.length ? newStakeholders : undefined,
+    assignedTo: form.assignedTo ? form.assignedTo.trim() : undefined,
+    outcome: form.outcome,
+    lostReason: form.outcome === "lost" ? form.lostReason.trim() || undefined : undefined,
+    dealValue: form.dealValue || undefined,
+    closingDate: form.closingDate || undefined,
+    latestRemark: form.latestRemark.trim() || undefined,
+
+    // Compat flat fields
+    firstName: form.contactName.trim().split(" ")[0] || "",
+    lastName: form.contactName.trim().split(" ").slice(1).join(" ") || "",
+    email: form.contactEmail.trim().toLowerCase(),
+    phone: form.contactPhone.replace(/\D/g, "") || undefined,
+    phoneCountryCode: form.contactPhoneCountryCode.trim() || undefined,
+    designation: form.contactDesignation.trim() || undefined,
+    region: form.region || undefined,
+    country: form.country.trim() || undefined,
     industry: industry || undefined,
-    contacts: contacts
-      .map((contact) => ({
-        firstName: contact.firstName.trim(),
-        lastName: contact.lastName.trim(),
-        email: contact.email.trim(),
-        designation: contact.designation.trim() || undefined,
-        phone: contact.phone.replace(/\D/g, ""),
-        phoneCountryCode: contact.phoneCountryCode.trim() || undefined,
-      }))
-      .filter((contact) => contact.firstName.trim() && contact.email.trim()),
-    companyInsights: Object.values(companyInsights).some((value) => value.trim())
-      ? {
-          hiringSignal: companyInsights.hiringSignal.trim(),
-          recentTrigger: companyInsights.recentTrigger.trim(),
-          nextOpportunity: companyInsights.nextOpportunity.trim(),
-          accountNotes: companyInsights.accountNotes.trim(),
-        }
-      : undefined,
+    employeeStrength: form.employeeStrength || undefined,
   };
+
+  return payload;
 }
 
 // ── Lead Modal Component ─────────────────────────────────────────────────────
@@ -293,771 +390,932 @@ export function LeadModal({
   const { data: usersData } = useAdminUsers({ enabled: isAdminOrManager });
   const assignableUsers = (usersData?.data ?? []).filter((u: any) => u.isActive);
 
-  const [form, setForm] = useState(initial);
+  // Load existing companies & contacts for dropdown selectors
+  const { data: companiesData, isLoading: loadingCompanies } = useCompaniesList();
+  const existingCompanies = companiesData?.data ?? [];
+
+  const [form, setForm] = useState<LeadForm>(() => {
+    // If current user is sales_rep, auto-assign
+    if (currentUser?.role === "sales_rep" && !initial.assignedTo) {
+      return { ...initial, assignedTo: currentUser._id || currentUser.id || "" };
+    }
+    return initial;
+  });
+
+  // Only allow picking pre-existing contacts when companyMode is "existing" and a company is actively selected
+  const canPickExistingContact = form.companyMode === "existing" && Boolean(form.companyId);
+
+  const { data: contactsData, isLoading: loadingContacts } = useContactsList({
+    companyId: canPickExistingContact ? form.companyId : undefined,
+    enabled: canPickExistingContact,
+  });
+  const existingContacts = canPickExistingContact ? (contactsData?.data ?? []) : [];
+
   const [formError, setFormError] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState("lead-contact");
-  const formRef = useRef<HTMLFormElement>(null);
-  const isEditing = Boolean(initial.firstName);
-  const set = (k: keyof LeadForm) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-      setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  useEffect(() => {
-    const formElement = formRef.current;
-    if (!formElement) return;
-
-    const updateActiveSection = () => {
-      const navHeight = formElement.querySelector("nav")?.getBoundingClientRect().height ?? 0;
-      const activationLine = formElement.getBoundingClientRect().top + navHeight + 16;
-      const visibleSections = LEAD_FORM_SECTIONS
-        .map((section) => document.getElementById(section.id))
-        .filter((section): section is HTMLElement => section !== null);
-      const currentSection = visibleSections
-        .filter((section) => section.getBoundingClientRect().top <= activationLine)
-        .at(-1);
-
-      setActiveSection(currentSection?.id ?? LEAD_FORM_SECTIONS[0].id);
-    };
-
-    formElement.addEventListener("scroll", updateActiveSection, { passive: true });
-    updateActiveSection();
-    return () => formElement.removeEventListener("scroll", updateActiveSection);
-  }, []);
-
-  const sectionLabelCls = "text-sm font-semibold text-slate-900 flex items-center gap-2";
-  const sectionCardCls = "scroll-mt-20 rounded-xl border border-slate-200 bg-white shadow-sm";
-  const sectionHeaderCls = "mb-5 flex items-start gap-3 border-b border-slate-100 px-5 pb-4 pt-5 sm:px-6";
-  const sectionBodyCls = "px-5 pb-5 sm:px-6 sm:pb-6";
   const inputCls =
-    "w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
-  const labelCls = "text-xs font-medium text-slate-700 mb-1.5 block";
-  const scrollToSection = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  const updateContact = (index: number, field: keyof CompanyContactForm, value: string) => {
-    setForm((current) => ({
-      ...current,
-      contacts: current.contacts.map((contact, contactIndex) =>
-        contactIndex === index ? { ...contact, [field]: value } : contact
-      ),
+    "w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-800 shadow-2xs placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+  const labelCls = "text-xs font-semibold text-slate-700 mb-1.5 block";
+
+  // Section styling
+  const sectionCls = "rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4";
+  const sectionTitleCls = "text-sm font-bold text-slate-900 flex items-center gap-2";
+
+  // Helper to cleanly reset all contact and stakeholder data whenever company context changes
+  const resetContactFields = () => ({
+    contactMode: "new" as const,
+    primaryContactId: "",
+    contactName: "",
+    contactEmail: "",
+    contactPhoneCountryCode: "+91",
+    contactPhone: "",
+    contactDesignation: "",
+    contactDescription: "",
+    stakeholders: [] as StakeholderForm[],
+  });
+
+  const switchCompanyMode = (mode: "new" | "existing") => {
+    if (form.companyMode === mode) return;
+    setForm((f) => ({
+      ...f,
+      companyMode: mode,
+      companyId: "",
+      companyName: "",
+      region: "India",
+      country: "",
+      industrySelect: "",
+      industryOther: "",
+      employeeStrength: "",
+      companyDescription: "",
+      // Auto-clear contacts & stakeholders to ensure data isolation
+      ...resetContactFields(),
     }));
+  };
+
+  const handleCompanySelect = (compId: string) => {
+    if (compId === form.companyId) return;
+
+    const selected = existingCompanies.find((c) => c._id === compId);
+    if (selected) {
+      setForm((f) => ({
+        ...f,
+        companyId: selected._id,
+        companyName: selected.name,
+        region: (selected.region || f.region || "India") as LeadRegion,
+        country: selected.country || "",
+        industrySelect: selected.industry || "",
+        industryOther: "",
+        employeeStrength: selected.employeeStrength || "",
+        companyDescription: selected.description || "",
+        // Clear contact information & stakeholders when switching to another company
+        ...resetContactFields(),
+      }));
+    } else {
+      setForm((f) => ({
+        ...f,
+        companyId: "",
+        companyName: "",
+        region: "India",
+        country: "",
+        industrySelect: "",
+        industryOther: "",
+        employeeStrength: "",
+        companyDescription: "",
+        ...resetContactFields(),
+      }));
+    }
+  };
+
+  const handlePrimaryContactSelect = (contactId: string) => {
+    const selected = existingContacts.find((c) => c._id === contactId);
+    if (selected) {
+      setForm((f) => ({
+        ...f,
+        primaryContactId: selected._id,
+        contactName: selected.name,
+        contactEmail: selected.email,
+        contactPhoneCountryCode: selected.phoneCountryCode || "+91",
+        contactPhone: (selected.phone || "").replace(/\D/g, ""),
+        contactDesignation: selected.designation || "",
+        contactDescription: selected.description || "",
+      }));
+    } else {
+      setForm((f) => ({ ...f, primaryContactId: contactId }));
+    }
+  };
+
+  const addStakeholder = () => {
+    setForm((f) => ({
+      ...f,
+      stakeholders: [...f.stakeholders, { ...emptyStakeholder(), isNew: true }],
+    }));
+  };
+
+  const removeStakeholder = (index: number) => {
+    setForm((f) => ({
+      ...f,
+      stakeholders: f.stakeholders.filter((_, i) => i !== index),
+    }));
+  };
+
+  const updateStakeholder = (index: number, patch: Partial<StakeholderForm>) => {
+    setForm((f) => ({
+      ...f,
+      stakeholders: f.stakeholders.map((s, i) => (i === index ? { ...s, ...patch } : s)),
+    }));
+  };
+
+  const handleStakeholderContactSelect = (index: number, contactId: string) => {
+    const selected = existingContacts.find((c) => c._id === contactId);
+    if (selected) {
+      updateStakeholder(index, {
+        id: selected._id,
+        name: selected.name,
+        email: selected.email,
+        phoneCountryCode: selected.phoneCountryCode || "+91",
+        phone: (selected.phone || "").replace(/\D/g, ""),
+        designation: selected.designation || "",
+        description: selected.description || "",
+      });
+    } else {
+      updateStakeholder(index, { id: contactId });
+    }
   };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    const dial = form.phoneCountryCode.trim();
-    const digits = form.phone.replace(/\D/g, "");
-    const hasDial = dial.length > 0;
-    const hasDigits = digits.length > 0;
-    if (hasDial !== hasDigits) {
-      setFormError("Select a country / code and enter the national number, or leave both empty.");
+
+    // Validation
+    if (!form.title.trim()) {
+      setFormError("Please enter a lead title.");
       return;
     }
-    if (hasDigits) {
-      if (!/^\+\d{1,4}$/.test(dial)) {
-        setFormError("Invalid country calling code.");
-        return;
-      }
-      if (digits.length < 4 || digits.length > 15) {
-        setFormError("Phone must be between 4 and 15 digits.");
-        return;
-      }
-    }
-    if (form.industrySelect === INDUSTRY_OTHER && !form.industryOther.trim()) {
-      setFormError("Please specify the industry when you select Other.");
+
+    if (form.companyMode === "existing" && !form.companyId) {
+      setFormError("Please select an existing company from the dropdown.");
       return;
     }
-    for (const contact of form.contacts) {
-      const hasAnyValue = Object.values(contact).some((value) => String(value ?? "").trim());
-      if (!hasAnyValue) continue;
-      if (!contact.firstName.trim() || !contact.email.trim()) {
-        setFormError("Each added company member needs at least a first name and email.");
-        return;
-      }
-      const contactHasDial = contact.phoneCountryCode.trim().length > 0;
-      const contactDigits = contact.phone.replace(/\D/g, "");
-      const contactHasDigits = contactDigits.length > 0;
-      if (contactHasDial !== contactHasDigits) {
-        setFormError(`Complete both phone fields for ${contact.firstName.trim()} or leave both empty.`);
-        return;
-      }
-      if (contactHasDigits) {
-        if (!/^\+\d{1,4}$/.test(contact.phoneCountryCode.trim())) {
-          setFormError(`Invalid country calling code for ${contact.firstName.trim()}.`);
-          return;
-        }
-        if (contactDigits.length < 4 || contactDigits.length > 15) {
-          setFormError(`Phone must be between 4 and 15 digits for ${contact.firstName.trim()}.`);
-          return;
-        }
-      }
-    }
-    if (form.outcome === "won" && !["Proposal Sent", "Negotiation"].includes(form.status)) {
-      setFormError("A lead cannot be marked as Won unless it is in the Proposal Sent or Negotiation stage.");
+    if (form.companyMode === "new" && !form.companyName.trim()) {
+      setFormError("Company name is required.");
       return;
     }
-    if (form.outcome === "lost" && !form.lostReason.trim()) {
-      setFormError("Please add a loss note before marking this lead as lost.");
-      return;
+
+    if (form.contactMode === "existing") {
+      if (form.companyMode !== "existing" || !form.companyId) {
+        setFormError("Pre-existing contacts can only be selected when an existing company is selected.");
+        return;
+      }
+      if (!form.primaryContactId) {
+        setFormError("Please select an existing primary contact.");
+        return;
+      }
     }
-    onSave({
-      ...form,
-      phone: digits,
-      phoneCountryCode: dial,
-      latestRemark:
-        form.outcome === "lost" && !form.latestRemark.trim()
-          ? form.lostReason.trim()
-          : form.latestRemark,
-    });
+    if (form.contactMode === "new") {
+      if (!form.contactName.trim()) {
+        setFormError("Primary contact name is required.");
+        return;
+      }
+      if (!form.contactEmail.trim()) {
+        setFormError("Primary contact email is required.");
+        return;
+      }
+    }
+
+    // Safety check: stakeholders cannot be pre-existing if company is new or unselected
+    if (form.companyMode === "new" || !form.companyId) {
+      const hasExistingStakeholder = form.stakeholders.some((s) => !s.isNew || s.id);
+      if (hasExistingStakeholder) {
+        setFormError("Pre-existing contacts cannot be chosen as stakeholders for a new company.");
+        return;
+      }
+    }
+
+    onSave(form);
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="lead-form-title"
-      className="fixed inset-0 z-[100] animate-fade-in bg-white"
-    >
-      <div className="flex h-dvh w-full flex-col overflow-hidden bg-white">
-        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4 sm:px-8">
-          <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-primary">
-              <Users size={14} /> Lead workspace
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
+      <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-slate-50 border border-slate-200 rounded-2xl shadow-xl overflow-hidden my-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4.5">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-primary/10 text-primary">
+              <Briefcase className="w-5 h-5" />
             </div>
-            <h2
-              id="lead-form-title"
-              className="mt-1 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl"
-            >
-              {isEditing ? "Edit lead" : "Create a lead"}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-              {isEditing
-                ? "Update the lead record and keep its pipeline history accurate."
-                : "Start with the person and account. Add qualification details as you learn more."}
-            </p>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                {initial.title ? "Edit Lead" : "Create New Lead"}
+              </h2>
+              <p className="text-xs text-slate-500">
+                Configure lead details, company, primary contact, stakeholders & assignment
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            disabled={isSaving}
-            aria-label="Close lead form"
-            className="rounded-lg p-2.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
           >
-            <X size={20} />
+            <X className="w-5 h-5" />
           </button>
         </div>
-        <form ref={formRef} onSubmit={submit} className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
-          <nav
-            aria-label="Lead form sections"
-            className="sticky top-0 z-20 overflow-x-auto border-b border-slate-200 bg-white/95 px-5 py-2.5 backdrop-blur sm:px-8"
-          >
-            <ol className="mx-auto flex w-max min-w-full items-center justify-start gap-2 sm:min-w-0 sm:justify-center">
-              {LEAD_FORM_SECTIONS.map((section, index) => (
-                <li key={section.id} className="list-none">
+
+        {/* Scrollable Form Body */}
+        <form onSubmit={submit} className="flex-1 overflow-y-auto p-6 space-y-6">
+          {formError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+              {formError}
+            </div>
+          )}
+
+          {/* 1. TOP SECTION: LEAD DETAILS */}
+          <div className={sectionCls}>
+            <div className={sectionTitleCls}>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-bold">1</span>
+              <span>Lead Details</span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className={labelCls}>
+                  Lead Title <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Acme Corp Enterprise Security Evaluation"
+                  value={form.title}
+                  onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                  className={inputCls}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className={labelCls}>Lead Description</label>
+                <textarea
+                  rows={2}
+                  placeholder="Brief summary or context regarding this sales opportunity..."
+                  value={form.description}
+                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className={labelCls}>Discovery Source</label>
+                <select
+                  value={form.discoverySource}
+                  onChange={(e) => setForm((f) => ({ ...f, discoverySource: e.target.value as LeadSource }))}
+                  className={inputCls}
+                >
+                  {LEAD_SOURCES.map((s) => (
+                    <option key={s} value={s}>
+                      {s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className={labelCls}>Lead Type</label>
+                <div className="flex rounded-lg border border-slate-300 p-0.5 bg-slate-100">
                   <button
                     type="button"
-                    onClick={() => scrollToSection(section.id)}
-                    aria-current={activeSection === section.id ? "location" : undefined}
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
-                      activeSection === section.id
-                        ? "border-primary/25 bg-primary-light text-primary"
-                        : "border-transparent text-slate-500 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-800"
+                    onClick={() => setForm((f) => ({ ...f, leadType: "inbound" }))}
+                    className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition ${
+                      form.leadType === "inbound"
+                        ? "bg-white text-primary shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
-                    <span
-                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold ${
-                        activeSection === section.id
-                          ? "bg-primary text-white"
-                          : "border border-slate-300 bg-white text-slate-500"
-                      }`}
-                    >
-                      {index + 1}
-                    </span>
-                    <span>{section.label.replace(/^\d+\.\s*/, "")}</span>
+                    Inbound
                   </button>
-                </li>
-              ))}
-            </ol>
-          </nav>
-          <div className="mx-auto flex max-w-5xl flex-col gap-5 px-5 py-6 sm:px-8 sm:py-8">
-            <div id="lead-contact" className={`order-1 ${sectionCardCls}`}>
-              <div className={sectionHeaderCls}>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary">
-                  <Users size={16} />
-                </span>
-                <div>
-                  <h3 className={sectionLabelCls}>
-                    Contact details <span className="text-rose-500">*</span>
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    The primary person you are engaging. Name and email are required.
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, leadType: "outbound" }))}
+                    className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition ${
+                      form.leadType === "outbound"
+                        ? "bg-white text-primary shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    Outbound
+                  </button>
                 </div>
               </div>
-              <div className={`${sectionBodyCls} grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5`}>
-                {isAdminOrManager && (
-                  <div className="sm:col-span-2">
-                    <label className={labelCls}>Assign To Employee (Lead Assignee)</label>
-                    <select
-                      className={inputCls}
-                      value={form.assignedTo}
-                      onChange={set("assignedTo")}
-                    >
-                      <option value="">Self / Current User (Default)</option>
-                      {assignableUsers.map((u: any) => (
-                        <option key={u._id ?? u.id} value={u._id ?? u.id}>
-                          {u.name || u.email} ({u.role?.replace("_", " ")}) - {u.email}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      As an Admin/Manager, you can assign this lead to any active employee.
-                    </p>
-                  </div>
-                )}
-                <div>
-                  <label className={labelCls}>First Name *</label>
-                  <input
-                    className={inputCls}
-                    value={form.firstName}
-                    onChange={set("firstName")}
-                    required
-                    placeholder="John"
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Last Name (optional)</label>
-                  <input
-                    className={inputCls}
-                    value={form.lastName}
-                    onChange={set("lastName")}
-                    placeholder="Doe"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className={labelCls}>Primary Email *</label>
-                  <input
-                    className={inputCls}
-                    type="email"
-                    value={form.email}
-                    onChange={set("email")}
-                    required
-                    placeholder="example@corporate.com"
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Designation</label>
-                  <input
-                    className={inputCls}
-                    value={form.designation}
-                    onChange={set("designation")}
-                    placeholder="C-Level, VP, etc."
-                  />
-                </div>
-                <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2">
-                  <div>
-                    <label className={labelCls}>Calling code</label>
-                    <select
-                      className={inputCls}
-                      value={form.phoneCountryCode}
-                      onChange={(e) => {
-                        setForm((f) => ({ ...f, phoneCountryCode: e.target.value }));
-                      }}
-                    >
-                      <option value="">Select calling code (optional)</option>
-                      {PHONE_DIAL_OPTIONS.map((o) => (
-                        <option key={o.dial} value={o.dial}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className={labelCls}>Phone (digits only)</label>
-                    <input
-                      className={inputCls}
-                      inputMode="numeric"
-                      autoComplete="tel-national"
-                      value={form.phone}
-                      onChange={(e) => {
-                        const digits = e.target.value.replace(/\D/g, "");
-                        setForm((f) => ({ ...f, phone: digits }));
-                      }}
-                      placeholder="9876543210"
-                    />
-                  </div>
-                </div>
+
+              <div className="sm:col-span-2">
+                <label className={labelCls}>Pipeline Stage</label>
+                <select
+                  value={form.stage}
+                  onChange={(e) => setForm((f) => ({ ...f, stage: e.target.value as PipelineLeadStatus }))}
+                  className={inputCls}
+                >
+                  {PIPELINE_LEAD_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. COMPANY SECTION */}
+          <div className={sectionCls}>
+            <div className="flex items-center justify-between">
+              <div className={sectionTitleCls}>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 text-xs font-bold">2</span>
+                <Building2 className="w-4 h-4 text-indigo-600" />
+                <span>Company</span>
+              </div>
+              <div className="flex gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs">
+                <button
+                  type="button"
+                  onClick={() => switchCompanyMode("existing")}
+                  className={`px-3 py-1 rounded-md font-medium transition ${
+                    form.companyMode === "existing"
+                      ? "bg-white text-indigo-600 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Pick Existing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchCompanyMode("new")}
+                  className={`px-3 py-1 rounded-md font-medium transition ${
+                    form.companyMode === "new"
+                      ? "bg-white text-indigo-600 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  + Create New
+                </button>
               </div>
             </div>
 
-            <div id="lead-company" className={`order-2 ${sectionCardCls}`}>
-              <div className={sectionHeaderCls}>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
-                  <Building2 size={16} />
-                </span>
-                <div>
-                  <h3 className={sectionLabelCls}>Company profile</h3>
-                  <p className="text-xs text-slate-500">
-                    Connect this person to an organization and enrich the account when known.
-                  </p>
-                </div>
-              </div>
-              <div className={`${sectionBodyCls} grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5`}>
-                <div className="sm:col-span-2">
-                  <label className={labelCls}>Company Legal Name</label>
-                  <input
+            {form.companyMode === "existing" ? (
+              <div className="space-y-3">
+                <label className={labelCls}>Select Existing Company</label>
+                {loadingCompanies ? (
+                  <p className="text-xs text-slate-500">Loading companies...</p>
+                ) : (
+                  <select
+                    value={form.companyId}
+                    onChange={(e) => handleCompanySelect(e.target.value)}
                     className={inputCls}
-                    value={form.company}
-                    onChange={set("company")}
-                    placeholder="Global Tech Corp"
+                  >
+                    <option value="">-- Choose a company --</option>
+                    {existingCompanies.map((c) => (
+                      <option key={c._id} value={c._id}>
+                        {c.name} {c.country ? `(${c.country})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                {form.companyId && (
+                  <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1 text-slate-600">
+                    <p><strong className="text-slate-800">Company:</strong> {form.companyName}</p>
+                    <p><strong className="text-slate-800">Region / Country:</strong> {form.region || "—"} / {form.country || "—"}</p>
+                    <p><strong className="text-slate-800">Industry:</strong> {form.industrySelect || "—"}</p>
+                    <p><strong className="text-slate-800">Strength:</strong> {form.employeeStrength || "—"}</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className={labelCls}>
+                    Company Name <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required={form.companyMode === "new"}
+                    placeholder="Acme International Ltd."
+                    value={form.companyName}
+                    onChange={(e) => setForm((f) => ({ ...f, companyName: e.target.value }))}
+                    className={inputCls}
                   />
                 </div>
+
+                <div>
+                  <label className={labelCls}>Region</label>
+                  <select
+                    value={form.region}
+                    onChange={(e) => setForm((f) => ({ ...f, region: e.target.value as LeadRegion }))}
+                    className={inputCls}
+                  >
+                    {LEAD_REGIONS.map((r) => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
                   <label className={labelCls}>Country</label>
                   <input
-                    className={inputCls}
+                    type="text"
+                    placeholder="e.g. India, United States"
                     value={form.country}
-                    onChange={set("country")}
-                    placeholder="India, United States, etc."
+                    onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
+                    className={inputCls}
                   />
                 </div>
+
+                <div>
+                  <label className={labelCls}>Industry</label>
+                  <select
+                    value={form.industrySelect}
+                    onChange={(e) => setForm((f) => ({ ...f, industrySelect: e.target.value }))}
+                    className={inputCls}
+                  >
+                    <option value="">-- Select Industry --</option>
+                    {LEAD_INDUSTRY_PRESETS.map((ind) => (
+                      <option key={ind} value={ind}>{ind}</option>
+                    ))}
+                    <option value={INDUSTRY_OTHER}>Other (Custom)</option>
+                  </select>
+                  {form.industrySelect === INDUSTRY_OTHER && (
+                    <input
+                      type="text"
+                      placeholder="Specify custom industry"
+                      value={form.industryOther}
+                      onChange={(e) => setForm((f) => ({ ...f, industryOther: e.target.value }))}
+                      className={`${inputCls} mt-2`}
+                    />
+                  )}
+                </div>
+
                 <div>
                   <label className={labelCls}>Employee Strength</label>
                   <select
-                    className={inputCls}
                     value={form.employeeStrength}
-                    onChange={set("employeeStrength")}
-                  >
-                    <option value="">Select Scale</option>
-                    {EMPLOYEE_STRENGTHS.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className={labelCls}>Region</label>
-                  <select className={inputCls} value={form.region} onChange={set("region")}>
-                    <option value="">Select region</option>
-                    {LEAD_REGIONS.map((region) => (
-                      <option key={region} value={region}>
-                        {region}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className={labelCls}>Industry Sector</label>
-                  <select
+                    onChange={(e) => setForm((f) => ({ ...f, employeeStrength: e.target.value }))}
                     className={inputCls}
-                    value={form.industrySelect}
-                    onChange={set("industrySelect")}
                   >
-                    <option value="">Select sector (optional)</option>
-                    {LEAD_INDUSTRY_PRESETS.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
+                    <option value="">-- Select Strength --</option>
+                    {EMPLOYEE_STRENGTHS.map((str) => (
+                      <option key={str} value={str}>{str} employees</option>
                     ))}
-                    <option value={INDUSTRY_OTHER}>Other</option>
                   </select>
                 </div>
-                {form.industrySelect === INDUSTRY_OTHER && (
-                  <div className="sm:col-span-2">
-                    <label className={labelCls}>Specify industry</label>
-                    <input
-                      className={inputCls}
-                      value={form.industryOther}
-                      onChange={set("industryOther")}
-                      placeholder="Fintech, Education, etc."
-                    />
-                  </div>
-                )}
-                {isEditing && (
-                  <>
-                    <div>
-                      <label className={labelCls}>Hiring / expansion signal</label>
-                      <input
-                        className={inputCls}
-                        value={form.companyInsights.hiringSignal}
-                        onChange={(e) =>
-                          setForm((f) => ({
-                            ...f,
-                            companyInsights: {
-                              ...f.companyInsights,
-                              hiringSignal: e.target.value,
-                            },
-                          }))
-                        }
-                        placeholder="Hiring security team, new compliance push, new product line..."
-                      />
-                    </div>
-                    <div>
-                      <label className={labelCls}>Recent trigger event</label>
-                      <input
-                        className={inputCls}
-                        value={form.companyInsights.recentTrigger}
-                        onChange={(e) =>
-                          setForm((f) => ({
-                            ...f,
-                            companyInsights: {
-                              ...f.companyInsights,
-                              recentTrigger: e.target.value,
-                            },
-                          }))
-                        }
-                        placeholder="Funding round, audit deadline, product launch..."
-                      />
-                    </div>
-                    <div>
-                      <label className={labelCls}>Next account opportunity</label>
-                      <input
-                        className={inputCls}
-                        value={form.companyInsights.nextOpportunity}
-                        onChange={(e) =>
-                          setForm((f) => ({
-                            ...f,
-                            companyInsights: {
-                              ...f.companyInsights,
-                              nextOpportunity: e.target.value,
-                            },
-                          }))
-                        }
-                        placeholder="Intro to infra lead, renewal in June, cross-sell testing..."
-                      />
-                    </div>
-                  </>
-                )}
+
                 <div className="sm:col-span-2">
-                  <label className={labelCls}>Shared account notes</label>
+                  <label className={labelCls}>Company Description</label>
                   <textarea
-                    className={`${inputCls} h-28 resize-none pt-4`}
-                    value={form.companyInsights.accountNotes}
-                    onChange={(e) =>
-                      setForm((f) => ({
-                        ...f,
-                        companyInsights: { ...f.companyInsights, accountNotes: e.target.value },
-                      }))
-                    }
-                    placeholder="Context that should stay visible across everyone from this company."
+                    rows={2}
+                    placeholder="Overview of company operations, business vertical..."
+                    value={form.companyDescription}
+                    onChange={(e) => setForm((f) => ({ ...f, companyDescription: e.target.value }))}
+                    className={inputCls}
                   />
                 </div>
               </div>
-            </div>
+            )}
+          </div>
 
-            <div id="lead-qualification" className={`order-3 ${sectionCardCls}`}>
-              <div className={sectionHeaderCls}>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                  <Briefcase size={16} />
+          {/* 3. PRIMARY CONTACT SECTION */}
+          <div className={sectionCls}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 text-xs font-bold">3</span>
+                <UserCheck className="w-4 h-4 text-emerald-600" />
+                <span className="text-sm font-bold text-slate-900">Primary Contact</span>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                  Primary Contact Flag
                 </span>
-                <div>
-                  <h3 className={sectionLabelCls}>Lead qualification</h3>
-                  <p className="text-xs text-slate-500">
-                    Capture source and potential deal context. New leads start open at Lead Captured.
-                  </p>
-                </div>
               </div>
-              <div className={`${sectionBodyCls} grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5`}>
-                <div>
-                  <label className={labelCls}>
-                    Discovery Source <span className="text-rose-500">*</span>
-                  </label>
-                  <select className={inputCls} value={form.source} onChange={set("source")} required>
-                    <option value="">Choose a source</option>
-                    {LEAD_SOURCES.map((s) => (
-                      <option key={s} value={s}>
-                        {s.replace(/_/g, " ").toUpperCase()}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className={labelCls}>Pipeline State</label>
-                  {isEditing ? (
-                    <select className={inputCls} value={form.status} onChange={set("status")}>
-                      {PIPELINE_LEAD_STATUSES.map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div className="flex h-[42px] items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700">
-                      <span className="h-2 w-2 rounded-full bg-primary" />
-                      <span className="rounded bg-primary-light px-2 py-0.5 text-xs font-medium text-primary">
-                        Lead Captured
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <label className={labelCls}>Lead Outcome</label>
-                  {isEditing ? (
-                    <div className="grid grid-cols-3 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setForm((f) => ({ ...f, outcome: "open", lostReason: "" }))}
-                        className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
-                          form.outcome === "open"
-                            ? "border-primary/30 bg-primary-light text-primary shadow-sm"
-                            : "border-slate-300 bg-white text-slate-600 hover:border-primary/30 hover:bg-slate-50"
-                        }`}
-                      >
-                        Keep Open
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!["Proposal Sent", "Negotiation"].includes(form.status)}
-                        title={!["Proposal Sent", "Negotiation"].includes(form.status) ? "A lead cannot be marked as Won unless it is in Proposal Sent or Negotiation stage." : undefined}
-                        onClick={() => setForm((f) => ({ ...f, outcome: "won", lostReason: "" }))}
-                        className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
-                          form.outcome === "won"
-                            ? "border-emerald-300 bg-emerald-50 text-emerald-700 shadow-sm"
-                            : "border-slate-300 bg-white text-slate-600 hover:border-emerald-300 hover:bg-slate-50"
-                        } disabled:cursor-not-allowed disabled:opacity-40`}
-                      >
-                        Mark Won
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setForm((f) => ({ ...f, outcome: "lost" }))}
-                        className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
-                          form.outcome === "lost"
-                            ? "border-rose-300 bg-rose-50 text-rose-700 shadow-sm"
-                            : "border-slate-300 bg-white text-slate-600 hover:border-rose-300 hover:bg-slate-50"
-                        }`}
-                      >
-                        Mark Lost
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex h-[42px] items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700">
-                      <CheckCircle2 size={15} className="text-emerald-600" />
-                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                        Open
-                      </span>
-                    </div>
-                  )}
-                  {isEditing && (
-                    <p className="mt-2 text-[11px] font-medium text-slate-500">
-                      {!["Proposal Sent", "Negotiation"].includes(form.status)
-                        ? "Marking Won requires the lead to be in Proposal Sent or Negotiation stage. Any stage can be marked Lost."
-                        : "Marking Won closes the deal as won. Marking Lost closes the deal as lost."}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className={labelCls}>Estimated Closing Date</label>
-                  <input
-                    className={inputCls}
-                    type="date"
-                    value={
-                      form.closingDate
-                        ? new Date(form.closingDate).toISOString().split("T")[0]
-                        : ""
-                    }
-                    onChange={(e) =>
-                      setForm((f) => ({
-                        ...f,
-                        closingDate: e.target.value ? new Date(e.target.value).getTime() : 0,
-                      }))
-                    }
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Estimated Deal Value (INR)</label>
-                  <input
-                    className={inputCls}
-                    type="number"
-                    value={form.dealValue || ""}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, dealValue: Number(e.target.value) || 0 }))
-                    }
-                    placeholder="50000"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className={labelCls}>
-                    {initial.firstName ? "Current Remarks / Updates" : "Initial Remarks"}
-                  </label>
-                  <textarea
-                    className={`${inputCls} h-32 resize-none pt-4`}
-                    value={form.latestRemark}
-                    onChange={set("latestRemark")}
-                    placeholder="Enter strategic notes about this state change..."
-                  />
-                </div>
-                {form.outcome === "lost" && (
-                  <div className="col-span-2">
-                    <label className={labelCls}>Loss Note *</label>
-                    <textarea
-                      className={`${inputCls} h-28 resize-none pt-4 border-rose-200 bg-rose-50/40 focus:ring-rose-50 focus:border-rose-500`}
-                      value={form.lostReason}
-                      onChange={set("lostReason")}
-                      placeholder="Why is this lead being marked lost? Add the reason so admin analytics can report it clearly."
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div id="lead-members" className={`order-4 ${sectionCardCls}`}>
-              <div className={`${sectionHeaderCls} flex-col sm:flex-row sm:items-center sm:justify-between`}>
-                <div>
-                  <h3 className={sectionLabelCls}>
-                    <UserPlus2 size={15} className="text-primary" /> Company stakeholders
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Add relevant contacts at this account for future follow-up.
-                  </p>
-                </div>
+              <div className="flex gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs">
                 <button
                   type="button"
-                  onClick={() =>
-                    setForm((f) => ({ ...f, contacts: [...f.contacts, emptyCompanyContact()] }))
+                  disabled={!canPickExistingContact}
+                  title={
+                    !canPickExistingContact
+                      ? form.companyMode === "new"
+                        ? "Pre-existing contacts cannot be chosen for a new company"
+                        : "Please select an existing company first"
+                      : undefined
                   }
-                  className="inline-flex items-center justify-center gap-2 rounded-md border border-primary/25 bg-white px-3 py-2 text-xs font-medium text-primary transition hover:bg-primary-light"
+                  onClick={() => {
+                    if (canPickExistingContact) {
+                      setForm((f) => ({ ...f, contactMode: "existing" }));
+                    }
+                  }}
+                  className={`px-3 py-1 rounded-md font-medium transition ${
+                    !canPickExistingContact
+                      ? "opacity-40 cursor-not-allowed text-slate-400"
+                      : form.contactMode === "existing"
+                      ? "bg-white text-emerald-600 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
                 >
-                  <Plus size={14} /> Add stakeholder
+                  Pick Existing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, contactMode: "new", primaryContactId: "" }))}
+                  className={`px-3 py-1 rounded-md font-medium transition ${
+                    form.contactMode === "new"
+                      ? "bg-white text-emerald-600 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  + Create New
                 </button>
               </div>
+            </div>
 
-              <div className={sectionBodyCls}>
-                {form.contacts.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/60 px-6 py-8 text-center">
-                    <Users size={20} className="mx-auto text-slate-400" />
-                    <p className="mt-3 text-xs font-medium text-slate-700">No stakeholders added</p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Add other relevant contacts linked to this account.
-                    </p>
-                  </div>
+            {/* Informative Guidance Banners */}
+            {form.companyMode === "new" && (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-sky-50 border border-sky-100 text-xs text-sky-700">
+                <Info className="w-4 h-4 shrink-0 text-sky-500" />
+                <span>
+                  For a new company, primary contact and stakeholders will be created as new contacts and linked to this company. Pre-existing contact selection is disabled.
+                </span>
+              </div>
+            )}
+
+            {form.companyMode === "existing" && !form.companyId && (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200/70 text-xs text-amber-800">
+                <Info className="w-4 h-4 shrink-0 text-amber-500" />
+                <span>
+                  Please select an existing company in Section 2 above to view and select from its pre-existing contacts.
+                </span>
+              </div>
+            )}
+
+            {form.contactMode === "existing" ? (
+              <div className="space-y-3">
+                <label className={labelCls}>Select Existing Contact</label>
+                {loadingContacts ? (
+                  <p className="text-xs text-slate-500">Loading contacts...</p>
                 ) : (
-                  <div className="space-y-5">
-                    {form.contacts.map((contact, index) => (
-                      <div
-                        key={contact.id || index}
-                        className="rounded-lg border border-slate-200 bg-slate-50/50 p-4 sm:p-5"
-                      >
-                        <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
-                          <p className="text-xs font-semibold text-slate-700">Stakeholder {index + 1}</p>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setForm((f) => ({
-                                ...f,
-                                contacts: f.contacts.filter(
-                                  (_, currentIndex) => currentIndex !== index
-                                ),
-                              }))
-                            }
-                            className="rounded-md px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50"
-                          >
-                            Remove
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                          <div>
-                            <label className={labelCls}>First Name *</label>
-                            <input
-                              className={inputCls}
-                              value={contact.firstName}
-                              onChange={(e) => updateContact(index, "firstName", e.target.value)}
-                              placeholder="Ananya"
-                            />
-                          </div>
-                          <div>
-                            <label className={labelCls}>Last Name</label>
-                            <input
-                              className={inputCls}
-                              value={contact.lastName}
-                              onChange={(e) => updateContact(index, "lastName", e.target.value)}
-                              placeholder="Sharma"
-                            />
-                          </div>
-                          <div className="md:col-span-2">
-                            <label className={labelCls}>Work Email *</label>
-                            <input
-                              className={inputCls}
-                              type="email"
-                              value={contact.email}
-                              onChange={(e) => updateContact(index, "email", e.target.value)}
-                              placeholder="name@company.com"
-                            />
-                          </div>
-                          <div>
-                            <label className={labelCls}>Designation</label>
-                            <input
-                              className={inputCls}
-                              value={contact.designation}
-                              onChange={(e) => updateContact(index, "designation", e.target.value)}
-                              placeholder="Security Manager"
-                            />
-                          </div>
-                          <div>
-                            <label className={labelCls}>Calling code</label>
-                            <select
-                              className={inputCls}
-                              value={contact.phoneCountryCode}
-                              onChange={(e) =>
-                                updateContact(index, "phoneCountryCode", e.target.value)
-                              }
-                            >
-                              <option value="">Select calling code</option>
-                              {PHONE_DIAL_OPTIONS.map((o) => (
-                                <option key={o.dial} value={o.dial}>
-                                  {o.label}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div className="md:col-span-2">
-                            <label className={labelCls}>Phone (digits only)</label>
-                            <input
-                              className={inputCls}
-                              inputMode="numeric"
-                              value={contact.phone}
-                              onChange={(e) =>
-                                updateContact(index, "phone", e.target.value.replace(/\D/g, ""))
-                              }
-                              placeholder="9876543210"
-                            />
-                          </div>
-                        </div>
-                      </div>
+                  <select
+                    value={form.primaryContactId}
+                    onChange={(e) => handlePrimaryContactSelect(e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">-- Choose a contact --</option>
+                    {existingContacts.map((c) => (
+                      <option key={c._id} value={c._id}>
+                        {c.name} ({c.email}) {c.designation ? `— ${c.designation}` : ""}
+                      </option>
                     ))}
+                  </select>
+                )}
+
+                {form.primaryContactId && (
+                  <div className="p-3 bg-emerald-50/50 rounded-lg border border-emerald-100 text-xs space-y-1 text-slate-700">
+                    <p><strong className="text-slate-900">Name:</strong> {form.contactName}</p>
+                    <p><strong className="text-slate-900">Email:</strong> {form.contactEmail}</p>
+                    <p><strong className="text-slate-900">Phone:</strong> {form.contactPhoneCountryCode} {form.contactPhone}</p>
+                    <p><strong className="text-slate-900">Designation:</strong> {form.contactDesignation || "—"}</p>
                   </div>
                 )}
               </div>
-            </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={labelCls}>
+                    Contact Name <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required={form.contactMode === "new"}
+                    placeholder="Jane Doe"
+                    value={form.contactName}
+                    onChange={(e) => setForm((f) => ({ ...f, contactName: e.target.value }))}
+                    className={inputCls}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelCls}>
+                    Contact Email <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    required={form.contactMode === "new"}
+                    placeholder="jane@company.com"
+                    value={form.contactEmail}
+                    onChange={(e) => setForm((f) => ({ ...f, contactEmail: e.target.value }))}
+                    className={inputCls}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelCls}>Calling Code & Phone</label>
+                  <div className="flex gap-2">
+                    <select
+                      value={form.contactPhoneCountryCode}
+                      onChange={(e) => setForm((f) => ({ ...f, contactPhoneCountryCode: e.target.value }))}
+                      className="w-32 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-800 shadow-2xs focus:border-primary focus:outline-none"
+                    >
+                      {PHONE_DIAL_OPTIONS.map((opt) => (
+                        <option key={opt.dial} value={opt.dial}>{opt.dial}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="tel"
+                      placeholder="9876543210"
+                      value={form.contactPhone}
+                      onChange={(e) => setForm((f) => ({ ...f, contactPhone: e.target.value }))}
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={labelCls}>Designation / Role</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Chief Information Security Officer"
+                    value={form.contactDesignation}
+                    onChange={(e) => setForm((f) => ({ ...f, contactDesignation: e.target.value }))}
+                    className={inputCls}
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className={labelCls}>Contact Description / Notes</label>
+                  <textarea
+                    rows={2}
+                    placeholder="Specific notes about this primary contact person..."
+                    value={form.contactDescription}
+                    onChange={(e) => setForm((f) => ({ ...f, contactDescription: e.target.value }))}
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+            )}
           </div>
-          {formError && (
-            <div className="mx-auto max-w-5xl px-5 sm:px-8 pb-4">
-              <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
-                {formError}
-              </p>
-            </div>
-          )}
-          <div className="sticky bottom-0 border-t border-slate-200 bg-white/95 px-5 py-4 backdrop-blur sm:px-8">
-            <div className="mx-auto flex max-w-5xl justify-end gap-3">
+
+          {/* 4. STAKEHOLDERS SECTION */}
+          <div className={sectionCls}>
+            <div className="flex items-center justify-between">
+              <div className={sectionTitleCls}>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-50 text-amber-600 text-xs font-bold">4</span>
+                <Users className="w-4 h-4 text-amber-600" />
+                <span>Stakeholders</span>
+              </div>
               <button
                 type="button"
-                onClick={onClose}
-                disabled={isSaving}
-                className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                onClick={addStakeholder}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition"
               >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="inline-flex min-w-36 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:opacity-50"
-              >
-                {isSaving ? "Saving..." : isEditing ? "Save changes" : "Create lead"}
+                <Plus className="w-3.5 h-3.5" />
+                Add Stakeholder
               </button>
             </div>
+
+            {!canPickExistingContact && form.stakeholders.length > 0 && (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-100 border border-slate-200 text-xs text-slate-600">
+                <Info className="w-4 h-4 shrink-0 text-slate-400" />
+                <span>
+                  {form.companyMode === "new"
+                    ? "Stakeholders for a new company will be created as new contacts."
+                    : "Select an existing company above to enable picking pre-existing contacts for stakeholders."}
+                </span>
+              </div>
+            )}
+
+            {form.stakeholders.length === 0 ? (
+              <div className="py-6 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                <Users className="w-8 h-8 mx-auto text-slate-300 mb-2" />
+                <p className="text-xs text-slate-500">No additional stakeholders added yet.</p>
+                <button
+                  type="button"
+                  onClick={addStakeholder}
+                  className="mt-2 text-xs font-semibold text-primary hover:underline"
+                >
+                  + Add a stakeholder
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {form.stakeholders.map((stk, idx) => (
+                  <div key={idx} className="relative p-4 bg-slate-50/80 rounded-xl border border-slate-200 space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-200/60 pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-700">Stakeholder #{idx + 1}</span>
+                        <div className="flex gap-1 text-[11px] bg-white p-0.5 rounded-md border border-slate-200">
+                          <button
+                            type="button"
+                            onClick={() => updateStakeholder(idx, { isNew: true, id: undefined })}
+                            className={`px-2 py-0.5 rounded transition ${
+                              stk.isNew ? "bg-amber-100 text-amber-800 font-semibold" : "text-slate-500"
+                            }`}
+                          >
+                            New
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!canPickExistingContact}
+                            title={
+                              !canPickExistingContact
+                                ? form.companyMode === "new"
+                                  ? "Pre-existing contacts cannot be chosen for a new company"
+                                  : "Select an existing company above first"
+                                : undefined
+                            }
+                            onClick={() => {
+                              if (canPickExistingContact) {
+                                updateStakeholder(idx, { isNew: false });
+                              }
+                            }}
+                            className={`px-2 py-0.5 rounded transition ${
+                              !canPickExistingContact
+                                ? "opacity-40 cursor-not-allowed text-slate-300"
+                                : !stk.isNew
+                                ? "bg-amber-100 text-amber-800 font-semibold"
+                                : "text-slate-500 hover:text-slate-800"
+                            }`}
+                          >
+                            Existing
+                          </button>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeStakeholder(idx)}
+                        className="text-slate-400 hover:text-rose-600 p-1 transition"
+                        title="Remove Stakeholder"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {!stk.isNew ? (
+                      <div>
+                        <label className={labelCls}>Pick Existing Contact</label>
+                        <select
+                          value={stk.id || ""}
+                          onChange={(e) => handleStakeholderContactSelect(idx, e.target.value)}
+                          className={inputCls}
+                        >
+                          <option value="">-- Choose contact --</option>
+                          {existingContacts
+                            .filter((c) => c._id !== form.primaryContactId)
+                            .map((c) => (
+                              <option key={c._id} value={c._id}>
+                                {c.name} ({c.email}) {c.designation ? `— ${c.designation}` : ""}
+                              </option>
+                            ))}
+                        </select>
+                        {stk.name && (
+                          <p className="mt-1 text-[11px] text-slate-500">
+                            Selected: {stk.name} ({stk.email})
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className={labelCls}>Name</label>
+                          <input
+                            type="text"
+                            placeholder="John Smith"
+                            value={stk.name}
+                            onChange={(e) => updateStakeholder(idx, { name: e.target.value })}
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Email</label>
+                          <input
+                            type="email"
+                            placeholder="john@company.com"
+                            value={stk.email}
+                            onChange={(e) => updateStakeholder(idx, { email: e.target.value })}
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Calling Code & Phone</label>
+                          <div className="flex gap-2">
+                            <select
+                              value={stk.phoneCountryCode}
+                              onChange={(e) => updateStakeholder(idx, { phoneCountryCode: e.target.value })}
+                              className="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"
+                            >
+                              {PHONE_DIAL_OPTIONS.map((opt) => (
+                                <option key={opt.dial} value={opt.dial}>{opt.dial}</option>
+                              ))}
+                            </select>
+                            <input
+                              type="tel"
+                              placeholder="Phone number"
+                              value={stk.phone}
+                              onChange={(e) => updateStakeholder(idx, { phone: e.target.value })}
+                              className={inputCls}
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className={labelCls}>Designation</label>
+                          <input
+                            type="text"
+                            placeholder="VP of Engineering"
+                            value={stk.designation}
+                            onChange={(e) => updateStakeholder(idx, { designation: e.target.value })}
+                            className={inputCls}
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className={labelCls}>Description / Notes</label>
+                          <input
+                            type="text"
+                            placeholder="Role in decision making, technical evaluation..."
+                            value={stk.description}
+                            onChange={(e) => updateStakeholder(idx, { description: e.target.value })}
+                            className={inputCls}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 5. ASSIGNMENT SECTION */}
+          <div className={sectionCls}>
+            <div className={sectionTitleCls}>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-blue-600 text-xs font-bold">5</span>
+              <UserPlus2 className="w-4 h-4 text-blue-600" />
+              <span>Assignment</span>
+            </div>
+
+            {isAdminOrManager ? (
+              <div>
+                <label className={labelCls}>Assign Lead To Representative</label>
+                <select
+                  value={form.assignedTo}
+                  onChange={(e) => setForm((f) => ({ ...f, assignedTo: e.target.value }))}
+                  className={inputCls}
+                >
+                  <option value="">-- Assign to Me ({currentUser?.name}) --</option>
+                  {assignableUsers.map((u: any) => (
+                    <option key={u._id || u.id} value={u._id || u.id}>
+                      {u.name} ({u.email}) — {u.role === "sales_rep" ? "Sales Rep" : u.role}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  As an Admin or Manager, you can delegate this lead to any active sales rep or manage it yourself.
+                </p>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 p-3.5 bg-blue-50/60 rounded-xl border border-blue-100">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-500 text-white">
+                  <Check className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-900">
+                    Automatically Assigned to You ({currentUser?.name})
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Leads created by sales representatives are assigned to you automatically.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </form>
+
+        {/* Footer */}
+        <div className="flex items-center justify-end gap-3 border-t border-slate-200 bg-white px-6 py-4">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSaving}
+            className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={submit}
+            disabled={isSaving}
+            className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg shadow-sm transition disabled:opacity-50"
+          >
+            {isSaving ? (
+              <span className="flex items-center gap-1.5">
+                <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                Saving...
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" />
+                {initial.title ? "Save Changes" : "Create Lead"}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

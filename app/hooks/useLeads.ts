@@ -2,8 +2,35 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/app/services/api";
 import type { Lead, ApiResponse, CompanySummary, CompanyDetails, LeadContact, Proposal, User } from "@/app/types";
 
-export type LeadPayload = Omit<Partial<Lead>, "contacts"> & {
+export type LeadPayload = Omit<Partial<Lead>, "contacts" | "company"> & {
   contacts?: Array<Partial<LeadContact>>;
+  companyId?: string;
+  company?: string | {
+    name: string;
+    region?: string;
+    country?: string;
+    industry?: string;
+    employeeStrength?: string;
+    description?: string;
+  };
+  primaryContactId?: string;
+  primaryContact?: {
+    name: string;
+    email: string;
+    phoneCountryCode?: string;
+    phone?: string;
+    designation?: string;
+    description?: string;
+  };
+  stakeholderIds?: string[];
+  stakeholders?: Array<{
+    name: string;
+    email: string;
+    phoneCountryCode?: string;
+    phone?: string;
+    designation?: string;
+    description?: string;
+  }>;
 };
 
 export interface BulkLeadImportResult {

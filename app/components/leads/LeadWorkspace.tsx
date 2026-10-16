@@ -1063,7 +1063,7 @@ export function LeadWorkspace({
               action={<button type="button" className={BUTTON_CLASS} onClick={() => setEditDetailsOpen(true)}><Pencil size={13} /> Edit details</button>}
             />
             <div id="details" className="scroll-mt-36 grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
-              <Detail label="Email" value={lead.email} icon={<Mail size={14} />} href={lead.email ? `mailto:${lead.email}` : undefined} />
+              <Detail label="Email" value={lead.email || "Not provided"} icon={<Mail size={14} />} href={lead.email ? `mailto:${lead.email}` : undefined} />
               <Detail label="Phone" value={`${lead.phoneCountryCode ?? ""} ${lead.phone ?? ""}`.trim() || "Not provided"} icon={<Phone size={14} />} href={lead.phone ? `tel:${lead.phoneCountryCode ?? ""}${lead.phone}` : undefined} />
               <Detail label="Company" value={lead.company || "Not provided"} icon={<Building2 size={14} />} />
               <Detail label="Industry" value={lead.industry || "Not provided"} icon={<Target size={14} />} />
@@ -1432,13 +1432,14 @@ export function LeadWorkspace({
   );
 }
 
-function Detail({ label, value, icon, href }: { label: string; value: string; icon: ReactNode; href?: string }) {
+function Detail({ label, value, icon, href }: { label: string; value?: string | null; icon: ReactNode; href?: string }) {
+  const displayVal = value || "Not provided";
   return (
     <div className="flex min-w-0 items-start gap-2.5">
       <span className="mt-0.5 shrink-0 text-slate-400">{icon}</span>
       <div className="min-w-0">
         <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">{label}</p>
-        {href ? <a href={href} className="mt-0.5 block truncate text-xs font-medium text-primary hover:underline">{value}</a> : <p className="mt-0.5 truncate text-xs font-medium text-slate-800">{value}</p>}
+        {href ? <a href={href} className="mt-0.5 block truncate text-xs font-medium text-primary hover:underline">{displayVal}</a> : <p className="mt-0.5 truncate text-xs font-medium text-slate-800">{displayVal}</p>}
       </div>
     </div>
   );

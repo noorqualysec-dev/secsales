@@ -7,12 +7,9 @@ import type { User } from "@/app/types";
 import { api } from "@/app/services/api";
 import {
   PRIMARY_AUTH_EVENT,
-  ADMIN_AUTH_EVENT,
   PRIMARY_TOKEN_KEY,
   PRIMARY_USER_KEY,
   REFRESH_TOKEN_KEY,
-  ADMIN_TOKEN_KEY,
-  ADMIN_USER_KEY,
   clearAllSessions,
   getAccessToken,
   getRefreshToken,
@@ -47,9 +44,7 @@ export function useAuth(automaticRedirect: boolean = true) {
     }
 
     const storedToken = getAccessToken();
-    const storedUser =
-      readStoredUser(localStorage.getItem(PRIMARY_USER_KEY)) ||
-      readStoredUser(localStorage.getItem(ADMIN_USER_KEY));
+    const storedUser = readStoredUser(localStorage.getItem(PRIMARY_USER_KEY));
 
     const nextIdentity = storedToken && storedUser
       ? `${storedToken}:${storedUser._id}`
@@ -64,7 +59,7 @@ export function useAuth(automaticRedirect: boolean = true) {
     }
 
     if (!storedToken || !storedUser) {
-      if (storedToken || localStorage.getItem(PRIMARY_USER_KEY) || localStorage.getItem(ADMIN_USER_KEY)) {
+      if (storedToken || localStorage.getItem(PRIMARY_USER_KEY)) {
         clearAllSessions(false);
       }
       if (automaticRedirect) {
@@ -96,13 +91,11 @@ export function useAuth(automaticRedirect: boolean = true) {
     
     // Also listen for custom auth events
     window.addEventListener(PRIMARY_AUTH_EVENT, handleStorage);
-    window.addEventListener(ADMIN_AUTH_EVENT, handleStorage);
 
     return () => {
       window.clearTimeout(authCheckTimeout);
       window.removeEventListener("storage", handleStorage);
       window.removeEventListener(PRIMARY_AUTH_EVENT, handleStorage);
-      window.removeEventListener(ADMIN_AUTH_EVENT, handleStorage);
     };
   }, [checkAuth]);
 
@@ -115,7 +108,6 @@ export function useAuth(automaticRedirect: boolean = true) {
       clearAllSessions(false);
       queryClient.clear();
       window.dispatchEvent(new Event(PRIMARY_AUTH_EVENT));
-      window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
       router.replace("/login");
     }
   };

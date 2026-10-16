@@ -12,13 +12,8 @@ export const SESSION_EXPIRED_KEY = "session_expired_message";
 export const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
 export const SESSION_EXPIRED_MESSAGE = "Your session is expired, please login again";
 
-// Legacy keys (kept for backward compat during migration)
-export const ADMIN_TOKEN_KEY = "admin_token";
-export const ADMIN_USER_KEY = "admin_user";
-
 // ── Auth Events ───────────────────────────────────────────────
 export const PRIMARY_AUTH_EVENT = "auth-change";
-export const ADMIN_AUTH_EVENT = "admin-auth-change";
 
 // ── Inactivity Helpers ────────────────────────────────────────
 
@@ -61,9 +56,7 @@ export function getLastActivity(): number | null {
  */
 export function isSessionInactive(timeoutMs: number = INACTIVITY_TIMEOUT_MS): boolean {
   if (typeof window === "undefined") return false;
-  const token =
-    localStorage.getItem(PRIMARY_TOKEN_KEY) ??
-    localStorage.getItem(ADMIN_TOKEN_KEY);
+  const token = localStorage.getItem(PRIMARY_TOKEN_KEY);
   if (!token) return false;
 
   const lastActivity = getLastActivity();
@@ -164,12 +157,6 @@ export function persistSession(
   localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
   localStorage.setItem(PRIMARY_USER_KEY, JSON.stringify(user));
 
-  // Legacy compat: keep admin_token in sync for existing components
-  if (user.role === "admin") {
-    localStorage.setItem(ADMIN_TOKEN_KEY, accessToken);
-    localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
-  }
-
   // Record initial activity timestamp on login / refresh
   recordActivity(0);
 
@@ -183,7 +170,6 @@ export function persistSession(
 
   if (dispatchEvent) {
     window.dispatchEvent(new Event(PRIMARY_AUTH_EVENT));
-    window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
   }
 }
 
@@ -196,11 +182,6 @@ export function updateTokens(
 ) {
   localStorage.setItem(PRIMARY_TOKEN_KEY, accessToken);
   localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-
-  // Also update admin_token if it exists
-  if (localStorage.getItem(ADMIN_TOKEN_KEY)) {
-    localStorage.setItem(ADMIN_TOKEN_KEY, accessToken);
-  }
 
   // Clean up any old session_id left in storage
   localStorage.removeItem("session_id");
@@ -216,61 +197,9 @@ export function clearAllSessions(dispatchEvent = true) {
   localStorage.removeItem(PRIMARY_USER_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem("session_id");
-  localStorage.removeItem(ADMIN_TOKEN_KEY);
-  localStorage.removeItem(ADMIN_USER_KEY);
   localStorage.removeItem(LAST_ACTIVITY_KEY);
 
   if (dispatchEvent) {
     window.dispatchEvent(new Event(PRIMARY_AUTH_EVENT));
-    window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
-  }
-}
-
-// ── Legacy Compat Functions ───────────────────────────────────
-// These are still used by existing components and will delegate to the new API.
-
-export function persistPrimarySession(
-  token: string,
-  user: User,
-  dispatchEvent = true
-) {
-  localStorage.setItem(PRIMARY_TOKEN_KEY, token);
-  localStorage.setItem(PRIMARY_USER_KEY, JSON.stringify(user));
-
-  if (dispatchEvent) {
-    window.dispatchEvent(new Event(PRIMARY_AUTH_EVENT));
-  }
-}
-
-export function clearPrimarySession(dispatchEvent = true) {
-  localStorage.removeItem(PRIMARY_TOKEN_KEY);
-  localStorage.removeItem(PRIMARY_USER_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
-  localStorage.removeItem("session_id");
-
-  if (dispatchEvent) {
-    window.dispatchEvent(new Event(PRIMARY_AUTH_EVENT));
-  }
-}
-
-export function persistAdminSession(
-  token: string,
-  user: User,
-  dispatchEvent = true
-) {
-  localStorage.setItem(ADMIN_TOKEN_KEY, token);
-  localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
-
-  if (dispatchEvent) {
-    window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
-  }
-}
-
-export function clearAdminSession(dispatchEvent = true) {
-  localStorage.removeItem(ADMIN_TOKEN_KEY);
-  localStorage.removeItem(ADMIN_USER_KEY);
-
-  if (dispatchEvent) {
-    window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
   }
 }

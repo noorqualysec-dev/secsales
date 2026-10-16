@@ -3,8 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
-  clearAdminSession,
-  clearPrimarySession,
+  clearAllSessions,
   getAuthenticatedHomeRoute,
   PRIMARY_TOKEN_KEY,
   PRIMARY_USER_KEY,
@@ -28,8 +27,7 @@ export default function Home() {
     const user = readStoredUser(localStorage.getItem(PRIMARY_USER_KEY));
 
     if (!token || !user) {
-      clearPrimarySession(false);
-      clearAdminSession(false);
+      clearAllSessions(false);
       router.replace("/login");
       return;
     }
