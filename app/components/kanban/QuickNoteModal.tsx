@@ -43,7 +43,7 @@ export function QuickNoteModal({
       isSubmitting={isSaving}
       icon={<StickyNote size={18} />}
       title="Add Note"
-      subtitle={`For ${lead.firstName} ${lead.lastName || ""}${lead.company ? ` · ${lead.company}` : ""}`}
+      subtitle={`For ${lead.Title || lead.title || "Lead"}`}
       footer={
         <>
           <button

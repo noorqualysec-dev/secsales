@@ -1,6 +1,12 @@
 "use client";
 
-import { useAdminUsers, useProvisionUser, useUpdateUserRole, useToggleUserStatus } from "@/app/hooks/useAdmin";
+import {
+  useAdminUsers,
+  useProvisionUser,
+  useUpdateUserRole,
+  useToggleUserStatus,
+  useDeleteUserAdmin,
+} from "@/app/hooks/useAdmin";
 import {
   Users,
   ShieldCheck,
@@ -32,12 +38,25 @@ export function UserManagementTable() {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
 
+  const deleteUser = useDeleteUserAdmin();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const handleDeleteUser = async (userId: string, name: string) => {
+    if (!window.confirm(`Are you sure you want to deactivate and remove ${name}?`)) return;
+    setDeletingId(userId);
+    try {
+      await deleteUser.mutateAsync(userId);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const users = useMemo(() => data?.data ?? [], [data?.data]);
 
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return users.filter((u) => {
-      if (roleFilter !== "all" && u.role !== roleFilter) return false;
+      if (roleFilter !== "all" && u.role?.toLowerCase() !== roleFilter.toLowerCase()) return false;
       if (!q) return true;
       return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
     });
@@ -109,7 +128,7 @@ export function UserManagementTable() {
                 setShowProvisionModal(true);
                 setProvisionError("");
               }}
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3.5 text-xs font-medium text-white hover:bg-primary-hover transition-colors shadow-2xs"
+              className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3.5 text-xs font-medium text-white hover:bg-primary-hover transition-colors shadow-2xs cursor-pointer"
             >
               <UserPlus size={15} /> Add team member
             </button>
@@ -137,9 +156,9 @@ export function UserManagementTable() {
               className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">All roles ({users.length})</option>
-              <option value="sales_rep">Sales Representatives</option>
-              <option value="manager">Managers</option>
-              <option value="admin">Administrators</option>
+              <option value="Sales-Rep">Sales Representatives</option>
+              <option value="Manager">Managers</option>
+              <option value="Admin">Administrators</option>
             </select>
 
             {(searchQuery || roleFilter !== "all") && (
@@ -171,8 +190,9 @@ export function UserManagementTable() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredUsers.map((u: User) => {
-                const isUpdating = updatingId === u._id;
+                const isUpdating = updatingId === u._id || deletingId === u._id;
                 const isSelf = currentUser?._id === u._id;
+                const roleLower = u.role?.toLowerCase();
 
                 return (
                   <tr key={u._id} className="hover:bg-slate-50/80 transition-colors group">
@@ -180,9 +200,9 @@ export function UserManagementTable() {
                       <div className="flex items-center gap-3">
                         <div
                           className={`w-9 h-9 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0 ${
-                            u.role === "admin"
+                            roleLower === "admin"
                               ? "bg-primary-light border border-primary/20 text-primary"
-                              : u.role === "manager"
+                              : roleLower === "manager"
                               ? "bg-purple-50 border border-purple-100 text-purple-700"
                               : "bg-slate-100 border border-slate-200 text-slate-600"
                           }`}
@@ -206,14 +226,14 @@ export function UserManagementTable() {
                     <td className="px-4 py-3.5">
                       <div className="relative inline-block w-44">
                         <select
-                          disabled={!canManageUsers || isUpdating || (isSelf && u.role === "admin")}
+                          disabled={!canManageUsers || isUpdating || (isSelf && roleLower === "admin")}
                           value={u.role}
                           onChange={(e) => handleRoleChange(u._id, e.target.value)}
                           className="w-full appearance-none bg-white hover:bg-slate-50 border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer disabled:opacity-50 pr-8 transition-colors"
                         >
-                          <option value="sales_rep">Sales Representative</option>
-                          <option value="manager">Manager</option>
-                          <option value="admin">Administrator</option>
+                          <option value="Sales-Rep">Sales Representative</option>
+                          <option value="Manager">Manager</option>
+                          <option value="Admin">Administrator</option>
                         </select>
                         <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                       </div>
@@ -236,26 +256,35 @@ export function UserManagementTable() {
                       </span>
                     </td>
 
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-right space-x-2">
                       <button
                         disabled={!canManageUsers || isUpdating || isSelf}
                         onClick={() => handleToggleStatus(u._id)}
-                        className={`inline-flex items-center gap-1.5 font-medium text-xs px-2.5 py-1.5 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                        className={`inline-flex items-center gap-1.5 font-medium text-xs px-2.5 py-1.5 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
                           u.isActive
-                            ? "bg-white text-rose-700 border border-rose-200 hover:bg-rose-50"
+                            ? "bg-white text-amber-700 border border-amber-200 hover:bg-amber-50"
                             : "bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50"
                         }`}
                         title={!canManageUsers ? "User management privileges required" : isSelf ? "You cannot revoke your own access" : u.isActive ? "Revoke account access" : "Restore account access"}
                       >
                         {u.isActive ? (
                           <>
-                            <LockKeyhole size={13} /> Revoke Access
+                            <LockKeyhole size={13} /> Revoke
                           </>
                         ) : (
                           <>
-                            <LockKeyholeOpen size={13} /> Restore Access
+                            <LockKeyholeOpen size={13} /> Restore
                           </>
                         )}
+                      </button>
+
+                      <button
+                        disabled={!canManageUsers || isUpdating || isSelf}
+                        onClick={() => handleDeleteUser(u._id, u.name)}
+                        className="inline-flex items-center gap-1 font-medium text-xs px-2.5 py-1.5 rounded-md text-rose-600 bg-white border border-rose-200 hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        title={isSelf ? "Cannot delete yourself" : "Soft delete user"}
+                      >
+                        <X size={13} /> Delete
                       </button>
                     </td>
                   </tr>

@@ -12,13 +12,15 @@ import type { User } from "@/app/types";
 // Page Title Mapping
 const PAGE_TITLES: Record<string, { title: string; moduleId?: string }> = {
   "/dashboard":   { title: "Dashboard",       moduleId: "dashboard" },
-  "/kanban":      { title: "Lead Kanban",     moduleId: "kanban" },
   "/leads":       { title: "All Leads",       moduleId: "leads" },
-  "/proposals":   { title: "All Proposal",    moduleId: "proposals" },
+  "/kanban":      { title: "Lead Kanban",     moduleId: "kanban" },
+  "/contacts":    { title: "Contacts",        moduleId: "contacts" },
   "/companies":   { title: "Company",         moduleId: "companies" },
+  "/proposals":   { title: "Proposals",       moduleId: "proposals" },
+  "/tasks":       { title: "Tasks",           moduleId: "tasks" },
+  "/activities":  { title: "Activities",      moduleId: "activities" },
   "/users":       { title: "Manage User",     moduleId: "users" },
   "/profile":     { title: "My Profile",      moduleId: "profile" },
-  "/activities":  { title: "Activities",      moduleId: "activities" },
   "/logs":        { title: "Audit Logs",      moduleId: "logs" },
 };
 
@@ -80,8 +82,8 @@ export function UniversalShell({
         <main
           className={`flex-1 relative ${
             pathname === "/kanban"
-              ? "min-h-0 overflow-hidden p-0"
-              : "overflow-y-auto p-4 sm:p-5 custom-scrollbar"
+              ? "min-h-0 overflow-hidden p-5 sm:p-7 lg:p-8"
+              : "overflow-y-auto p-5 sm:p-7 lg:p-8 custom-scrollbar"
           }`}
         >
           {isAuthorized ? (
@@ -89,7 +91,7 @@ export function UniversalShell({
               className={
                 pathname === "/kanban"
                   ? "h-full min-h-0"
-                  : "mx-auto max-w-[1440px] animate-fade-in-up"
+                  : "mx-auto max-w-[1600px] animate-fade-in-up"
               }
             >
               {children}

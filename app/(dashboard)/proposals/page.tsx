@@ -1,400 +1,441 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { useProposals } from "@/app/hooks/useProposals";
-import { useLeads } from "@/app/hooks/useLeads";
-import type { Lead, Proposal } from "@/app/types";
-import { ProposalModal } from "@/app/components/proposals/ProposalModal";
 import {
-  FileText,
+  FileCheck,
   Plus,
-  Pencil,
-  History,
   Search,
+  Pencil,
+  Trash2,
+  DollarSign,
+  X,
+  FileText,
   Building2,
-  CalendarDays,
-  Target,
+  CheckCircle2,
+  StickyNote,
 } from "lucide-react";
+import {
+  useProposals,
+  useCreateProposal,
+  useUpdateProposal,
+  useDeleteProposal,
+} from "@/app/hooks/useProposals";
+import { useLeads } from "@/app/hooks/useLeads";
+import { Button, Badge } from "@/app/components/ui";
+import {
+  UniversalModal,
+  UniversalModalGrid,
+  UniversalModalField,
+} from "@/app/core/modal/UniversalModal";
+import { EntityNotesModal } from "@/app/components/notes/EntityNotesModal";
+import type { Proposal, ProposalScope, ProposalStatus, Lead } from "@/app/types";
 
-function leadFromProposal(proposal: Proposal): Lead | null {
-  const lead = proposal.lead ?? proposal.leadId;
-  return typeof lead === "object" && lead !== null ? lead : null;
+const CURRENCIES = ["USD", "INR", "EUR", "GBP", "AED", "SGD", "CAD", "AUD"];
+
+interface ProposalFormData {
+  Value: number;
+  Curency: string;
+  Scope: ProposalScope;
+  "Terms&Conditions": string;
+  Status: ProposalStatus;
+  AssociatedLeads: string;
 }
 
-function formatAmount(value?: number | string, currency = "INR") {
-  if (value === undefined || value === null || value === "") return "Amount not set";
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return "Amount unavailable";
-  try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  } catch {
-    return `${currency} ${amount.toLocaleString()}`;
-  }
-}
+const emptyProposalForm: ProposalFormData = {
+  Value: 0,
+  Curency: "USD",
+  Scope: "Open",
+  "Terms&Conditions": "",
+  Status: "Active",
+  AssociatedLeads: "",
+};
 
 export default function ProposalsPage() {
-  const { data: proposalsData, isLoading, error } = useProposals();
-  const { data: leadsData } = useLeads();
   const [search, setSearch] = useState("");
-  const [modalState, setModalState] = useState<{
-    isOpen: boolean;
-    leadId: string;
-    leadName?: string;
-    existingProposal?: Proposal | null;
-  }>({ isOpen: false, leadId: "" });
+  const [scopeFilter, setScopeFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingProposal, setEditingProposal] = useState<Proposal | null>(null);
+  const [formData, setFormData] = useState<ProposalFormData>(emptyProposalForm);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [notesTarget, setNotesTarget] = useState<Proposal | null>(null);
 
-  const [leadPickerOpen, setLeadPickerOpen] = useState(false);
-  const [selectedLeadId, setSelectedLeadId] = useState("");
-
-  const proposals = proposalsData?.data ?? [];
-  const leads = leadsData?.data ?? [];
-
-  const existingLeadIds = new Set(
-    proposals.map((proposal) => {
-      const lead = proposal.lead ?? proposal.leadId;
-      return typeof lead === "string" ? lead : lead?._id;
-    }).filter((id): id is string => Boolean(id))
-  );
-
-  const leadsWithoutProposal = leads.filter(
-    (lead) => lead.outcome === "open" && !existingLeadIds.has(lead._id)
-  );
-
-  const normalizedSearch = search.trim().toLowerCase();
-  const visibleProposals = proposals.filter((proposal) => {
-    if (!normalizedSearch) return true;
-    const lead = leadFromProposal(proposal);
-    const searchableValues = [
-      lead ? `${lead.firstName} ${lead.lastName ?? ""}` : "",
-      lead?.company ?? "",
-      lead?.email ?? "",
-      proposal._id,
-      ...(proposal.testingScope ?? []),
-    ];
-    return searchableValues.some((value) => value.toLowerCase().includes(normalizedSearch));
+  const { data: proposalsData, isLoading } = useProposals({
+    scope: scopeFilter || undefined,
+    status: statusFilter || undefined,
   });
+  const { data: leadsData } = useLeads();
+  const createMutation = useCreateProposal();
+  const updateMutation = useUpdateProposal();
+  const deleteMutation = useDeleteProposal();
 
-  function startCreateProposal() {
-    if (leadsWithoutProposal.length === 1) {
-      const singleLead = leadsWithoutProposal[0]!;
-      setModalState({
-        isOpen: true,
-        leadId: singleLead._id,
-        leadName: `${singleLead.firstName} ${singleLead.lastName || ""}`.trim(),
-        existingProposal: null,
+  const proposals = proposalsData?.data || [];
+  const leads = leadsData?.data || [];
+
+  const handleOpenCreate = () => {
+    setEditingProposal(null);
+    setFormData(emptyProposalForm);
+    setModalOpen(true);
+  };
+
+  const handleOpenEdit = (prop: Proposal) => {
+    setEditingProposal(prop);
+    const leadId =
+      typeof prop.AssociatedLeads === "object" && prop.AssociatedLeads
+        ? (prop.AssociatedLeads as Lead)._id
+        : String(prop.AssociatedLeads || prop.lead || "");
+
+    setFormData({
+      Value: prop.Value ?? prop.value ?? 0,
+      Curency: prop.Curency || prop.currency || "USD",
+      Scope: (prop.Scope || prop.scope || "Open") as ProposalScope,
+      "Terms&Conditions": prop["Terms&Conditions"] || prop.TermsAndConditions || prop.termsAndConditions || "",
+      Status: (prop.Status || prop.status || "Active") as ProposalStatus,
+      AssociatedLeads: leadId,
+    });
+    setModalOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingProposal) {
+      await updateMutation.mutateAsync({
+        id: editingProposal._id,
+        data: formData as any,
       });
     } else {
-      setLeadPickerOpen(true);
+      await createMutation.mutateAsync(formData as any);
     }
-  }
+    setModalOpen(false);
+  };
 
-  function handleLeadSelected() {
-    const lead = leads.find((l) => l._id === selectedLeadId);
-    if (!lead) return;
-    setLeadPickerOpen(false);
-    setSelectedLeadId("");
-    setModalState({
-      isOpen: true,
-      leadId: lead._id,
-      leadName: `${lead.firstName} ${lead.lastName || ""}`.trim(),
-      existingProposal: null,
-    });
-  }
-
-  if (error) {
-    return (
-      <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-        Failed to load proposals. Please refresh and try again.
-      </div>
-    );
-  }
+  const handleDelete = async (id: string) => {
+    await deleteMutation.mutateAsync(id);
+    setDeleteConfirmId(null);
+  };
 
   return (
-    <>
-      {modalState.isOpen && (
-        <ProposalModal
-          isOpen={modalState.isOpen}
-          leadId={modalState.leadId}
-          leadName={modalState.leadName}
-          existingProposal={modalState.existingProposal}
-          onClose={() => setModalState({ isOpen: false, leadId: "" })}
-        />
-      )}
+    <div className="space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">Commercial Proposals</h1>
+          <p className="text-xs sm:text-sm text-slate-500">
+            Track deal value, currency, scope outcomes (Open, Won, Lost), and terms.
+          </p>
+        </div>
+        <Button variant="primary" size="sm" onClick={handleOpenCreate} className="gap-1.5 self-start sm:self-auto">
+          <Plus className="w-4 h-4" />
+          Create Proposal
+        </Button>
+      </div>
 
-      {/* Select Lead Modal for new proposal */}
-      {leadPickerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-900">Select Lead for Proposal</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Choose an open lead to create an active proposal for:
-            </p>
+      {/* Filter and Search Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <select
+            value={scopeFilter}
+            onChange={(e) => setScopeFilter(e.target.value)}
+            className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary/20 text-slate-700 font-medium"
+          >
+            <option value="">All Scopes</option>
+            <option value="Open">Open</option>
+            <option value="Won">Won</option>
+            <option value="Lost">Lost</option>
+          </select>
 
-            <select
-              value={selectedLeadId}
-              onChange={(e) => setSelectedLeadId(e.target.value)}
-              className="mt-4 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-medium text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-            >
-              <option value="">-- Select an open lead --</option>
-              {leadsWithoutProposal.map((l) => (
-                <option key={l._id} value={l._id}>
-                  {l.firstName} {l.lastName} {l.company ? `· ${l.company}` : ""}
-                </option>
-              ))}
-            </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary/20 text-slate-700 font-medium"
+          >
+            <option value="">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Negotiated">Negotiated</option>
+          </select>
+        </div>
+      </div>
 
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setLeadPickerOpen(false);
-                  setSelectedLeadId("");
-                }}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={!selectedLeadId}
-                onClick={handleLeadSelected}
-                className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-primary-hover disabled:opacity-50"
-              >
-                Continue
-              </button>
-            </div>
+      {/* Proposals Table */}
+      {isLoading ? (
+        <div className="flex justify-center items-center py-16">
+          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : proposals.length === 0 ? (
+        <div className="p-12 text-center bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+          <FileCheck className="w-10 h-10 text-slate-300 mx-auto" />
+          <h3 className="text-sm font-semibold text-slate-800">No proposals found</h3>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            {scopeFilter || statusFilter
+              ? "No proposals match your selected filter."
+              : "Create commercial proposals with value, currency, and terms for your leads."}
+          </p>
+          {!scopeFilter && !statusFilter && (
+            <Button variant="outline" size="sm" onClick={handleOpenCreate} className="gap-1.5 mt-2">
+              <Plus className="w-4 h-4" /> Create Proposal
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-500 text-xs uppercase tracking-wider font-semibold">
+                <tr>
+                  <th className="py-3 px-4">Deal Value</th>
+                  <th className="py-3 px-4">Scope</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Associated Lead</th>
+                  <th className="py-3 px-4">Terms & Conditions</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {proposals.map((prop) => {
+                  const lead = typeof prop.AssociatedLeads === "object" ? prop.AssociatedLeads : null;
+                  const value = prop.Value ?? prop.value ?? 0;
+                  const currency = prop.Curency || prop.currency || "USD";
+                  const scope = prop.Scope || prop.scope || "Open";
+                  const status = prop.Status || prop.status || "Active";
+                  const terms = prop["Terms&Conditions"] || prop.TermsAndConditions || prop.termsAndConditions || "";
+
+                  return (
+                    <tr key={prop._id} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-slate-900 text-base">
+                          {currency} {Number(value).toLocaleString()}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`text-xs px-2.5 py-0.5 rounded-md font-semibold ${
+                            scope === "Won"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
+                              : scope === "Lost"
+                              ? "bg-rose-50 text-rose-700 border border-rose-200/60"
+                              : "bg-blue-50 text-blue-700 border border-blue-200/60"
+                          }`}
+                        >
+                          {scope}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`text-xs px-2.5 py-0.5 rounded-md font-semibold ${
+                            status === "Negotiated"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200/60"
+                              : "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        {lead ? (
+                          <Link
+                            href={`/leads/${lead._id}`}
+                            className="text-xs group block max-w-xs"
+                            title="View Lead Details"
+                          >
+                            <span className="font-semibold text-slate-800 group-hover:text-primary transition-colors block truncate">
+                              {lead.Title || lead.title}
+                            </span>
+                            <span className="text-slate-400 block">{lead.Stage}</span>
+                          </Link>
+                        ) : (
+                          <span className="text-xs text-slate-400">Unlinked</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-xs text-slate-500 max-w-xs truncate">
+                        {terms || "—"}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setNotesTarget(prop)}
+                            className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-md transition-colors cursor-pointer"
+                            title="Attach or View Proposal Notes"
+                          >
+                            <StickyNote className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleOpenEdit(prop)}
+                            className="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                            title="Edit Proposal"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setDeleteConfirmId(prop._id)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
+                            title="Delete Proposal"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
 
-      <div className="mx-auto max-w-[1440px] space-y-5 pb-8">
-        <header className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary">
-              <FileText size={14} /> Commercial Proposals
-            </p>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Proposals</h1>
-            <p className="mt-1 text-xs text-slate-500">
-              Create and manage active proposals. Editing archives previous terms as revised snapshots.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+      {/* Create / Edit Modal */}
+      <UniversalModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        size="xl"
+        icon={<FileCheck size={18} />}
+        title={editingProposal ? "Edit Commercial Proposal" : "New Commercial Proposal"}
+        subtitle="Specify proposal contract value, currency, scope, status, and terms & conditions."
+        footer={
+          <>
             <button
               type="button"
-              disabled={leadsWithoutProposal.length === 0}
-              onClick={startCreateProposal}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white transition hover:bg-primary-hover shadow-sm shadow-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={createMutation.isPending || updateMutation.isPending}
+              onClick={() => setModalOpen(false)}
+              className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition shadow-2xs cursor-pointer"
             >
-              <Plus size={15} /> Create Proposal
+              Cancel
             </button>
-            {leadsWithoutProposal.length === 0 && (
-              <span className="text-[11px] text-slate-400">All open leads already have an active proposal.</span>
-            )}
-          </div>
-        </header>
-
-        {!isLoading && proposals.length > 0 && (
-          <section aria-label="Find proposals" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center gap-3">
-              <div className="flex flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
-                <Search size={16} className="shrink-0 text-slate-400" />
+            <button
+              type="submit"
+              form="proposal-modal-form"
+              disabled={createMutation.isPending || updateMutation.isPending || formData.Value <= 0}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-6 py-2.5 text-xs font-bold text-white hover:bg-primary-hover disabled:opacity-50 transition shadow-md shadow-primary/20 cursor-pointer"
+            >
+              {createMutation.isPending || updateMutation.isPending
+                ? "Saving..."
+                : editingProposal
+                ? "Save Changes"
+                : "Create Proposal"}
+            </button>
+          </>
+        }
+      >
+        <form id="proposal-modal-form" onSubmit={handleSubmit} className="space-y-4">
+          <UniversalModalGrid cols={2} gap="gap-5">
+            {/* Value */}
+            <UniversalModalField label="Proposal Value" required colSpan={1}>
+              <div className="relative">
                 <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search by lead name, company, email, or scope..."
-                  className="w-full bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400"
+                  type="number"
+                  min="0"
+                  step="any"
+                  required
+                  placeholder="10000"
+                  value={formData.Value || ""}
+                  onChange={(e) => setFormData({ ...formData, Value: parseFloat(e.target.value) || 0 })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-4 pr-16 py-2.5 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                 />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">
+                  {formData.Curency}
+                </span>
               </div>
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-            <div className="mt-2.5 px-1">
-              <p className="text-[11px] text-slate-400">
-                Showing <strong className="text-slate-700">{visibleProposals.length}</strong> of {proposals.length} proposals
-              </p>
-            </div>
-          </section>
-        )}
+            </UniversalModalField>
 
-        {isLoading ? (
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs" aria-busy="true">
-            {[1, 2, 3].map((item) => (
-              <div key={item} className="h-16 animate-pulse rounded-xl bg-slate-100" />
-            ))}
-          </div>
-        ) : proposals.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-5 py-14 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <FileText size={22} />
-            </div>
-            <p className="text-sm font-bold text-slate-900">No proposals created yet</p>
-            <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">
-              Proposals define the offer amount, currency, testing scope, and commercial terms.
+            {/* Currency */}
+            <UniversalModalField label="Currency" required colSpan={1}>
+              <select
+                value={formData.Curency}
+                onChange={(e) => setFormData({ ...formData, Curency: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+              >
+                {CURRENCIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </UniversalModalField>
+
+            {/* Scope */}
+            <UniversalModalField label="Proposal Scope" required colSpan={1}>
+              <select
+                value={formData.Scope}
+                onChange={(e) => setFormData({ ...formData, Scope: e.target.value as ProposalScope })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+              >
+                <option value="Open">Open</option>
+                <option value="Won">Won</option>
+                <option value="Lost">Lost</option>
+              </select>
+            </UniversalModalField>
+
+            {/* Status */}
+            <UniversalModalField label="Negotiation Status" required colSpan={1}>
+              <select
+                value={formData.Status}
+                onChange={(e) => setFormData({ ...formData, Status: e.target.value as ProposalStatus })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+              >
+                <option value="Active">Active</option>
+                <option value="Negotiated">Negotiated</option>
+              </select>
+            </UniversalModalField>
+
+            {/* Associated Lead */}
+            <UniversalModalField label="Associated Lead" caption="Link deal to pipeline" colSpan="full">
+              <select
+                value={formData.AssociatedLeads}
+                onChange={(e) => setFormData({ ...formData, AssociatedLeads: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+              >
+                <option value="">Select associated lead...</option>
+                {leads.map((l) => (
+                  <option key={l._id} value={l._id}>
+                    {l.Title} ({l.Stage})
+                  </option>
+                ))}
+              </select>
+            </UniversalModalField>
+
+            {/* Terms and Conditions */}
+            <UniversalModalField label="Terms & Conditions" colSpan="full">
+              <textarea
+                rows={4}
+                placeholder="Commercial terms, payment milestones, scope deliverables, SLA guarantees..."
+                value={formData["Terms&Conditions"]}
+                onChange={(e) => setFormData({ ...formData, "Terms&Conditions": e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none"
+              />
+            </UniversalModalField>
+          </UniversalModalGrid>
+        </form>
+      </UniversalModal>
+
+      {/* Delete Confirmation Modal */}
+      {deleteConfirmId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-2xs">
+          <div className="w-full max-w-sm bg-white rounded-2xl shadow-xl border border-slate-200 p-5 space-y-3">
+            <h3 className="font-semibold text-slate-900">Delete Proposal?</h3>
+            <p className="text-xs text-slate-500">
+              Are you sure you want to delete this proposal? The record will be soft-deleted.
             </p>
-            <button
-              type="button"
-              disabled={leadsWithoutProposal.length === 0}
-              onClick={startCreateProposal}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-hover disabled:opacity-50 transition"
-            >
-              <Plus size={14} /> Create First Proposal
-            </button>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button variant="outline" size="sm" onClick={() => setDeleteConfirmId(null)}>
+                Cancel
+              </Button>
+              <Button variant="danger" size="sm" onClick={() => handleDelete(deleteConfirmId)}>
+                Delete
+              </Button>
+            </div>
           </div>
-        ) : visibleProposals.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center">
-            <Search className="mx-auto mb-2 text-slate-400" size={24} />
-            <p className="text-sm font-bold text-slate-800">No matching proposals</p>
-            <p className="mt-1 text-xs text-slate-500">Try a different search query.</p>
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              className="mt-3 text-xs font-semibold text-primary hover:underline"
-            >
-              Clear search
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {visibleProposals.map((proposal) => {
-              const lead = leadFromProposal(proposal);
-              const scope = proposal.testingScope || [];
-              const revisions = proposal.revisions ?? [];
-              const isOpen = lead?.outcome === "open";
-
-              return (
-                <article
-                  key={proposal._id}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:shadow-md"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                    <div className="flex items-center gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-sm font-bold text-slate-900">
-                            {lead ? `${lead.firstName} ${lead.lastName ?? ""}`.trim() : "Lead unavailable"}
-                          </h2>
-                          <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                            Active
-                          </span>
-                          <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                            Revision {proposal.currentRevisionNumber || 1}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                          {lead?.company && (
-                            <span className="inline-flex items-center gap-1 font-medium">
-                              <Building2 size={12} /> {lead.company}
-                            </span>
-                          )}
-                          <span className="inline-flex items-center gap-1">
-                            <CalendarDays size={12} /> Updated {new Date(proposal.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Link
-                        href={`/proposals/${proposal._id}`}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 transition"
-                      >
-                        <FileText size={13} /> View Proposal
-                      </Link>
-                      {isOpen && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setModalState({
-                              isOpen: true,
-                              leadId: typeof proposal.leadId === "string" ? proposal.leadId : lead?._id || "",
-                              leadName: lead ? `${lead.firstName} ${lead.lastName || ""}`.trim() : undefined,
-                              existingProposal: proposal,
-                            })
-                          }
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-                        >
-                          <Pencil size={13} /> Edit (Create Snapshot)
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* 4 Fields Grid */}
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Offer Amount</p>
-                      <p className="mt-1 text-base font-bold text-slate-900">
-                        {formatAmount(proposal.value, proposal.currency)}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Scope of Service</p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {scope.map((item) => (
-                          <span key={item} className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700">
-                            {item}
-                          </span>
-                        ))}
-                        {scope.length === 0 && <span className="text-xs text-slate-400 italic">No scope specified</span>}
-                      </div>
-                    </div>
-
-                    {proposal.commercialTerms && (
-                      <div className="sm:col-span-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Commercial Terms &amp; Conditions</p>
-                        <p className="mt-1 whitespace-pre-wrap text-xs text-slate-700 leading-relaxed">{proposal.commercialTerms}</p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Revisions Snapshots Summary */}
-                  {revisions.length > 0 && (
-                    <details className="mt-4 border-t border-slate-100 pt-3">
-                      <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900">
-                        <History size={13} />
-                        Previous Snapshots ({revisions.length})
-                      </summary>
-                      <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
-                        {[...revisions]
-                          .sort((a, b) => b.revisionNumber - a.revisionNumber)
-                          .map((rev) => (
-                            <div key={rev._id || rev.revisionNumber} className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
-                              <div className="flex items-center justify-between">
-                                <span className="font-bold text-slate-800">Revision {rev.revisionNumber} (Snapshot)</span>
-                                <span className="rounded bg-slate-200/80 px-2 py-0.5 text-[10px] font-medium text-slate-600">
-                                  Revised
-                                </span>
-                              </div>
-                              <p className="mt-1 font-semibold text-slate-900">{formatAmount(rev.value, rev.currency)}</p>
-                              <p className="mt-0.5 text-[11px] text-slate-600">{(rev.scope ?? rev.testingScope ?? []).join(", ") || "No scope specified"}</p>
-                              {rev.commercialTerms && (
-                                <p className="mt-1 text-[11px] text-slate-500 italic">&ldquo;{rev.commercialTerms}&rdquo;</p>
-                              )}
-                            </div>
-                          ))}
-                      </div>
-                    </details>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </>
+        </div>
+      )}
+      {/* Proposal Notes Modal */}
+      {notesTarget && (
+        <EntityNotesModal
+          isOpen={Boolean(notesTarget)}
+          onClose={() => setNotesTarget(null)}
+          entityType="proposal"
+          entityId={notesTarget._id}
+          entityTitle={`Proposal ${notesTarget.Curency || "USD"} ${Number(notesTarget.Value || 0).toLocaleString()}`}
+        />
+      )}
+    </div>
   );
 }

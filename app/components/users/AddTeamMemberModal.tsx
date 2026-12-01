@@ -44,21 +44,21 @@ const ROLES: Array<{
   icon: typeof Briefcase;
 }> = [
   {
-    id: "sales_rep",
+    id: "Sales-Rep",
     title: "Sales Rep",
     badge: "Core",
     description: "Manage individual leads, proposals, activities, and customer communication.",
     icon: Briefcase,
   },
   {
-    id: "manager",
+    id: "Manager",
     title: "Lead Manager",
     badge: "Team",
     description: "Team performance tracking, pipeline audit, lead assignment, and sales tools.",
     icon: ShieldCheck,
   },
   {
-    id: "admin",
+    id: "Admin",
     title: "Administrator",
     badge: "Full Access",
     description: "Full portal control, system-wide settings, and user provisioning.",
@@ -86,7 +86,7 @@ export function AddTeamMemberModal({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<UserType["role"]>("sales_rep");
+  const [role, setRole] = useState<UserType["role"]>("Sales-Rep");
   const [showPassword, setShowPassword] = useState(false);
 
   // Reset form when modal opens
@@ -95,7 +95,7 @@ export function AddTeamMemberModal({
       setName("");
       setEmail("");
       setPassword("");
-      setRole("sales_rep");
+      setRole("Sales-Rep");
       setShowPassword(false);
       if (onClearError) onClearError();
     }

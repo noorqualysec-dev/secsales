@@ -34,14 +34,16 @@ export type NavItemConfig = {
 };
 
 export const UNIVERSAL_NAV_ITEMS: NavItemConfig[] = [
-  { id: "dashboard",  name: "Dashboard",   href: "/dashboard",  icon: LayoutDashboard },
-  { id: "activities", name: "Activities",  href: "/activities", icon: ListTodo },
-  { id: "kanban",     name: "Lead Kanban", href: "/kanban",     icon: Kanban },
-  { id: "leads",      name: "All Leads",   href: "/leads",      icon: Database },
-  { id: "proposals",  name: "All Proposal", href: "/proposals", icon: FileCheck },
-  { id: "companies",  name: "Company",     href: "/companies",  icon: Building2 },
-  { id: "users",      name: "Manage User", href: "/users",      icon: Users },
-  { id: "logs",       name: "Audit Logs",  href: "/logs",       icon: ScrollText },
+  { id: "dashboard",  name: "Dashboard",    href: "/dashboard",   icon: LayoutDashboard },
+  { id: "leads",      name: "All Leads",    href: "/leads",       icon: Database },
+  { id: "kanban",     name: "Lead Kanban",  href: "/kanban",      icon: Kanban },
+  { id: "contacts",   name: "Contacts",     href: "/contacts",    icon: Users2 },
+  { id: "companies",  name: "Company",      href: "/companies",   icon: Building2 },
+  { id: "proposals",  name: "Proposals",    href: "/proposals",   icon: FileCheck },
+  { id: "tasks",      name: "Tasks",        href: "/tasks",       icon: ListTodo },
+  { id: "activities", name: "Activities",   href: "/activities",  icon: BarChart3 },
+  { id: "users",      name: "Manage User",  href: "/users",       icon: Users },
+  { id: "logs",       name: "Audit Logs",   href: "/logs",        icon: ScrollText },
 ];
 
 export function UniversalSidebar({ onClose, user }: UniversalSidebarProps) {

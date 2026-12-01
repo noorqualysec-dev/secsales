@@ -97,11 +97,12 @@ export function ProfileSection({ workspaceType = "sales" }: ProfileSectionProps)
   }, [profile?.createdAt]);
 
   const roleLabel = useMemo(() => {
-    switch (profile?.role) {
+    switch (profile?.role?.toLowerCase()) {
       case "admin":
         return "Administrator";
       case "manager":
         return "Sales Manager";
+      case "sales-rep":
       case "sales_rep":
         return "Sales Representative";
       default:

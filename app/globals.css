@@ -7,7 +7,7 @@
   --surface: #ffffff;
   --muted: #64748b;
   --border: #e2e8f0;
-  --primary: #4f46e5;
+  --primary: #101290;
   --primary-hover: #4338ca;
   --primary-light: #eef2ff;
   --accent: #4f46e5;
@@ -73,6 +73,16 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button svg {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
 }
 
 button,

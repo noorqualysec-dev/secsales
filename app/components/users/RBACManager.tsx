@@ -77,9 +77,16 @@ export function RBACManager() {
     });
   };
 
+  const handleRefresh = async () => {
+    await refreshPermissions(true);
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
-    await saveMatrix(localMatrix);
+    const success = await saveMatrix(localMatrix);
+    if (success) {
+      setLocalMatrix(JSON.parse(JSON.stringify(localMatrix)));
+    }
     setIsSaving(false);
   };
 
@@ -104,18 +111,19 @@ export function RBACManager() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => refreshPermissions()}
+            onClick={handleRefresh}
             disabled={isLoading || isSaving}
-            className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
-            title="Refresh from DB"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-xl transition-colors cursor-pointer"
+            title="Refresh latest permissions from MongoDB"
           >
-            <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
+            <RefreshCw size={14} className={isLoading ? "animate-spin" : ""} />
+            <span>Refresh from DB</span>
           </button>
           <button
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
           >
             <Save size={14} />
             {isSaving ? "Saving to DB…" : "Save to Database"}

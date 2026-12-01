@@ -6,14 +6,14 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/app/utils/cn";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-lg text-[13px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] select-none",
+  "inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap rounded-xl text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] select-none cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-white hover:bg-primary-hover shadow-xs hover:shadow-sm focus-visible:ring-primary ring-offset-white",
+          "bg-primary text-white hover:bg-primary-hover shadow-2xs hover:shadow-xs focus-visible:ring-primary ring-offset-white",
         primary:
-          "bg-primary text-white hover:bg-primary-hover shadow-xs hover:shadow-sm focus-visible:ring-primary ring-offset-white",
+          "bg-primary text-white hover:bg-primary-hover shadow-2xs hover:shadow-xs focus-visible:ring-primary ring-offset-white",
         secondary:
           "bg-slate-100 text-slate-800 hover:bg-slate-200/80 hover:text-slate-900 focus-visible:ring-slate-400 ring-offset-white",
         outline:
@@ -21,19 +21,19 @@ export const buttonVariants = cva(
         ghost:
           "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 focus-visible:ring-slate-400 ring-offset-white",
         danger:
-          "bg-danger text-white hover:opacity-90 shadow-xs hover:shadow-sm focus-visible:ring-danger ring-offset-white",
+          "bg-rose-600 text-white hover:bg-rose-700 shadow-2xs hover:shadow-xs focus-visible:ring-rose-500 ring-offset-white",
         success:
-          "bg-success text-white hover:opacity-90 shadow-xs hover:shadow-sm focus-visible:ring-success ring-offset-white",
+          "bg-emerald-600 text-white hover:bg-emerald-700 shadow-2xs hover:shadow-xs focus-visible:ring-emerald-500 ring-offset-white",
         link:
           "text-primary underline-offset-4 hover:underline focus-visible:ring-primary p-0 h-auto font-normal",
       },
       size: {
-        default: "h-9 px-3.5 py-2",
-        xs: "h-7 px-2 text-xs rounded-md",
-        sm: "h-8 px-2.5 text-xs rounded-md",
-        lg: "h-10 px-5 text-sm rounded-lg",
-        icon: "h-9 w-9 p-0",
-        "icon-sm": "h-7 w-7 p-0 rounded-md",
+        default: "h-9 px-4 py-2 text-xs",
+        xs: "h-7 px-2.5 text-[11px] rounded-lg",
+        sm: "h-8.5 px-3.5 py-1.5 text-xs rounded-lg",
+        lg: "h-10 px-5 text-sm rounded-xl",
+        icon: "h-9 w-9 p-0 rounded-xl",
+        "icon-sm": "h-7.5 w-7.5 p-0 rounded-lg",
       },
     },
     defaultVariants: {
@@ -73,15 +73,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || loading}
         {...props}
       >
-        {loading ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5 shrink-0" />
-        ) : leftIcon ? (
-          <span className="mr-1.5 shrink-0 inline-flex items-center">{leftIcon}</span>
-        ) : null}
-        <span>{children}</span>
-        {!loading && rightIcon ? (
-          <span className="ml-1.5 shrink-0 inline-flex items-center">{rightIcon}</span>
-        ) : null}
+        {loading && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+        {!loading && leftIcon && (
+          <span className="shrink-0 inline-flex items-center justify-center">{leftIcon}</span>
+        )}
+        <span className="inline-flex flex-row items-center justify-center gap-1.5 whitespace-nowrap shrink-0">
+          {children}
+        </span>
+        {!loading && rightIcon && (
+          <span className="shrink-0 inline-flex items-center justify-center">{rightIcon}</span>
+        )}
       </button>
     );
   }

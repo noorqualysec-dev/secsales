@@ -64,13 +64,11 @@ export const GoogleMeetingScheduler = ({
 
     try {
       await scheduleMeeting.mutateAsync({
-        subject: form.subject.trim(),
-        leadId: form.leadId,
-        startTime,
-        endTime,
-        description: form.description.trim() || undefined,
-        location: form.location.trim() || undefined,
-        attendees: parseAttendees(form.attendeeEmails),
+        Title: form.subject.trim(),
+        AssociatedLeads: form.leadId,
+        DateTime: new Date(startTime).toISOString(),
+        Description: form.description.trim() || undefined,
+        Status: "Scheduled",
       });
 
       setSuccess(
@@ -133,8 +131,7 @@ export const GoogleMeetingScheduler = ({
             <option value="">Select a lead</option>
             {leads.map((lead) => (
               <option key={lead._id} value={lead._id}>
-                {lead.firstName} {lead.lastName}
-                {lead.company ? ` (${lead.company})` : ""}
+                {lead.Title || lead.title}
               </option>
             ))}
           </select>

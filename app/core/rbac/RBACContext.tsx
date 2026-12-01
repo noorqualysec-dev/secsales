@@ -21,8 +21,10 @@ const DEFAULT_RBAC_MATRIX: RbacMatrix = {
       "activities",
       "kanban",
       "leads",
+      "contacts",
       "proposals",
       "companies",
+      "tasks",
       "users",
       "profile",
       "logs",
@@ -50,8 +52,11 @@ const DEFAULT_RBAC_MATRIX: RbacMatrix = {
       "activities",
       "kanban",
       "leads",
+      "contacts",
       "proposals",
       "companies",
+      "tasks",
+      "users",
       "profile",
     ],
     permissions: [
@@ -72,8 +77,10 @@ const DEFAULT_RBAC_MATRIX: RbacMatrix = {
       "activities",
       "kanban",
       "leads",
+      "contacts",
       "proposals",
       "companies",
+      "tasks",
       "profile",
     ],
     permissions: [
@@ -92,7 +99,7 @@ interface RBACContextValue {
   canAccessModule: (moduleName: string) => boolean;
   hasPermission: (permissionName: string) => boolean;
   saveMatrix: (updatedMatrix: RbacMatrix) => Promise<boolean>;
-  refreshPermissions: () => Promise<void>;
+  refreshPermissions: (showToast?: boolean) => Promise<void>;
 }
 
 const RBACContext = createContext<RBACContextValue | null>(null);
@@ -108,42 +115,48 @@ export function RBACProvider({
   const [isLoading, setIsLoading] = useState(false);
   const currentRole = user?.role ?? null;
 
-  const fetchPermissions = useCallback(async () => {
-    if (!user || !currentRole) return;
-    try {
-      setIsLoading(true);
-      const res = await api.get("/rbac/permissions");
-      if (res.data?.success && res.data?.data) {
-        const { matrix: fetchedMatrix, myPermissions } = res.data.data;
-        if (fetchedMatrix && currentRole === "admin") {
-          for (const r of Object.keys(fetchedMatrix)) {
-            if (Array.isArray(fetchedMatrix[r]?.modules)) {
-              if (!fetchedMatrix[r].modules.includes("activities")) fetchedMatrix[r].modules.push("activities");
-              if (!fetchedMatrix[r].modules.includes("dashboard")) fetchedMatrix[r].modules.push("dashboard");
-              if (!fetchedMatrix[r].modules.includes("profile")) fetchedMatrix[r].modules.push("profile");
+  const fetchPermissions = useCallback(
+    async (showToast = false) => {
+      if (!user || !currentRole) return;
+      try {
+        setIsLoading(true);
+        const res = await api.get("/rbac/permissions");
+        if (res.data?.success && res.data?.data) {
+          const { matrix: fetchedMatrix, myPermissions } = res.data.data;
+          if (fetchedMatrix) {
+            // Deep clone to ensure fresh object reference for React state
+            const fresh: RbacMatrix = JSON.parse(JSON.stringify(fetchedMatrix));
+            setMatrix(fresh);
+            if (showToast) {
+              toast.success("RBAC Matrix Refreshed", "Synchronized latest permissions from database.");
+            }
+          } else if (myPermissions && currentRole) {
+            const roleKey = currentRole.toLowerCase().trim().replace(/[-_]/g, "");
+            const fallbackKey = roleKey === "admin" ? "admin" : roleKey === "manager" ? "manager" : "sales_rep";
+            setMatrix({
+              [currentRole]: myPermissions,
+              [fallbackKey]: myPermissions,
+            });
+            if (showToast) {
+              toast.success("Permissions Refreshed", "Loaded latest permissions from database.");
             }
           }
-          setMatrix(fetchedMatrix);
-        } else if (myPermissions && currentRole) {
-          const modules = Array.from(
-            new Set([...(myPermissions.modules || []), "activities", "dashboard", "profile"])
-          );
-          // Strictly store only the current user's role in local state
-          setMatrix({
-            [currentRole]: { ...myPermissions, modules },
-          });
         }
+      } catch (err: unknown) {
+        console.error("Failed to fetch RBAC permissions:", err);
+        const roleDefault = currentRole ? DEFAULT_RBAC_MATRIX[currentRole] : null;
+        if (roleDefault && currentRole) {
+          setMatrix({ [currentRole]: roleDefault });
+        }
+        if (showToast) {
+          toast.error("Refresh Failed", "Could not synchronize RBAC matrix from database.");
+        }
+      } finally {
+        setIsLoading(false);
       }
-    } catch {
-      // Safe isolated fallback for current role only if network fails
-      const roleDefault = currentRole ? DEFAULT_RBAC_MATRIX[currentRole] : null;
-      if (roleDefault && currentRole) {
-        setMatrix({ [currentRole]: roleDefault });
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [user, currentRole]);
+    },
+    [user, currentRole]
+  );
 
   useEffect(() => {
     fetchPermissions();
@@ -152,7 +165,8 @@ export function RBACProvider({
   const canAccessModule = useCallback(
     (moduleName: string): boolean => {
       if (!currentRole) return false;
-      if (currentRole === "admin") return true; // Administrator always has fallback access
+      const normalizedRole = currentRole.toLowerCase().trim().replace(/[-_]/g, "");
+      if (normalizedRole === "admin") return true; // Administrator always has fallback access
 
       const normalized = moduleName.toLowerCase().replace(/^\/+/, "");
       // Core baseline modules essential for every authenticated CRM user
@@ -179,9 +193,15 @@ export function RBACProvider({
   const hasPermission = useCallback(
     (permissionName: string): boolean => {
       if (!currentRole) return false;
-      if (currentRole === "admin") return true;
+      const normalizedRole = currentRole.toLowerCase().trim().replace(/[-_]/g, "");
+      if (normalizedRole === "admin") return true;
 
-      const roleCfg = matrix[currentRole] || DEFAULT_RBAC_MATRIX[currentRole];
+      const roleKey = currentRole.toLowerCase().replace(/[\s-]+/g, "_");
+      const roleCfg =
+        matrix[roleKey] ||
+        matrix[currentRole] ||
+        DEFAULT_RBAC_MATRIX[roleKey] ||
+        DEFAULT_RBAC_MATRIX[currentRole];
       if (!roleCfg) return false;
 
       return roleCfg.permissions.includes(permissionName);
@@ -195,7 +215,10 @@ export function RBACProvider({
         setIsLoading(true);
         const res = await api.put("/rbac/permissions", { matrix: updatedMatrix });
         if (res.data?.success) {
-          setMatrix(res.data.data ?? updatedMatrix);
+          const fresh = res.data.data
+            ? JSON.parse(JSON.stringify(res.data.data))
+            : JSON.parse(JSON.stringify(updatedMatrix));
+          setMatrix(fresh);
           toast.success("Permissions updated", "Role permissions saved to database successfully.");
           return true;
         } else {

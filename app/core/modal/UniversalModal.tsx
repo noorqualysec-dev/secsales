@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { X, Maximize2, Minimize2 } from "lucide-react";
 
 export type ModalSize = "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "full";
 
@@ -15,8 +16,10 @@ export interface UniversalModalProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   size?: ModalSize;
+  fullscreen?: boolean;
   gridCols?: 1 | 2 | 3;
   showCloseButton?: boolean;
+  showMaximizeButton?: boolean;
   closeOnEscape?: boolean;
   closeOnBackdropClick?: boolean;
   className?: string;
@@ -26,12 +29,12 @@ export interface UniversalModalProps {
 
 const sizeClasses: Record<ModalSize, string> = {
   sm: "max-w-md",
-  md: "max-w-lg",
-  lg: "max-w-2xl",
-  xl: "max-w-4xl",       // ~896px - optimal for 2-column forms
-  "2xl": "max-w-5xl",     // ~1024px - optimal for 3-column dense forms
-  "3xl": "max-w-6xl",     // ~1152px - wide workspaces
-  full: "w-[94vw] max-w-7xl",
+  md: "max-w-xl",
+  lg: "max-w-3xl",
+  xl: "max-w-5xl",
+  "2xl": "max-w-6xl",
+  "3xl": "max-w-7xl",
+  full: "w-[98vw] max-w-[1560px] h-[94vh]",
 };
 
 /**
@@ -40,7 +43,7 @@ const sizeClasses: Record<ModalSize, string> = {
  */
 export function UniversalModalGrid({
   cols = 2,
-  gap = "gap-4 sm:gap-5",
+  gap = "gap-5 sm:gap-6",
   className = "",
   children,
 }: {
@@ -59,7 +62,7 @@ export function UniversalModalGrid({
 
 /**
  * Universal Field Wrapper Component
- * Provides standard CRM typography, labels, required stars, and colSpan controls.
+ * Light theme standard CRM typography, labels, required stars, and colSpan controls.
  */
 export function UniversalModalField({
   label,
@@ -86,9 +89,9 @@ export function UniversalModalField({
   };
 
   return (
-    <div className={`${spanClasses[colSpan]} flex flex-col ${className}`}>
+    <div className={`${spanClasses[colSpan]} flex flex-col space-y-1.5 ${className}`}>
       {label && (
-        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5 flex items-center justify-between select-none">
+        <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center justify-between select-none">
           <span>
             {label} {required && <span className="text-rose-500 font-bold">*</span>}
           </span>
@@ -100,7 +103,7 @@ export function UniversalModalField({
         </label>
       )}
       {children}
-      {error && <p className="mt-1 text-[11px] font-semibold text-rose-600 animate-fade-in">{error}</p>}
+      {error && <p className="text-[11px] font-semibold text-rose-600 animate-fade-in">{error}</p>}
     </div>
   );
 }
@@ -123,9 +126,9 @@ export function UniversalModalSection({
 }) {
   return (
     <div
-      className={`col-span-full pt-3 pb-2 border-b border-slate-100 flex items-center justify-between gap-2.5 ${className}`}
+      className={`col-span-full pt-4 pb-2.5 border-b border-slate-100 flex items-center justify-between gap-3 ${className}`}
     >
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center gap-2.5 min-w-0">
         {icon && <span className="text-primary shrink-0">{icon}</span>}
         <div className="min-w-0">
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 truncate">
@@ -141,8 +144,8 @@ export function UniversalModalSection({
 
 /**
  * Universal Modal Root Component
- * Standard enterprise modal dialog: full viewport backdrop, centered card,
- * pinned header, scrollable body with 2-3 col grid, and pinned footer.
+ * Full-screen ready dialog: full backdrop, light theme styling, pinned header,
+ * fullscreen maximize/restore toggle, scrollable body with generous spacing, and pinned footer.
  */
 export function UniversalModal({
   isOpen,
@@ -153,9 +156,11 @@ export function UniversalModal({
   badge,
   children,
   footer,
-  size = "md",
+  size = "xl",
+  fullscreen = true,
   gridCols,
   showCloseButton = true,
+  showMaximizeButton = true,
   closeOnEscape = true,
   closeOnBackdropClick = true,
   className = "",
@@ -163,6 +168,21 @@ export function UniversalModal({
   isSubmitting = false,
 }: UniversalModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(fullscreen ?? true);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Keep maximized in sync if fullscreen prop changes
+  useEffect(() => {
+    if (fullscreen !== undefined) {
+      setIsMaximized(fullscreen);
+    } else {
+      setIsMaximized(true);
+    }
+  }, [fullscreen, size]);
 
   // Close on Escape key
   useEffect(() => {
@@ -189,11 +209,13 @@ export function UniversalModal({
     }
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!mounted || !isOpen) return null;
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-5 md:p-6 bg-slate-950/25 backdrop-blur-[2px] animate-fade-in"
+      className={`fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/40 backdrop-blur-xs animate-fade-in ${
+        isMaximized ? "p-0" : "p-3 sm:p-5 md:p-6"
+      }`}
       onClick={(e) => {
         if (closeOnBackdropClick && e.target === e.currentTarget && !isSubmitting) {
           onClose();
@@ -204,21 +226,25 @@ export function UniversalModal({
     >
       <div
         ref={modalRef}
-        className={`w-full ${sizeClasses[size]} bg-white rounded-3xl shadow-[0_25px_70px_-15px_rgba(15,23,42,0.18)] border border-slate-200/90 overflow-hidden flex flex-col max-h-[88vh] my-auto animate-scale-in transition-all ${className}`}
+        className={`w-full bg-white border border-slate-200 shadow-2xl flex flex-col transition-all duration-200 overflow-hidden ${
+          isMaximized
+            ? "h-screen w-screen max-w-none max-h-none rounded-none border-none"
+            : `${sizeClasses[size]} rounded-2xl max-h-[90vh] my-auto`
+        } ${className}`}
       >
         {/* Pinned Header */}
         {(title || icon || showCloseButton) && (
-          <div className="flex items-center justify-between px-6 sm:px-7 py-4.5 border-b border-slate-100 shrink-0 bg-white select-none">
+          <div className="flex items-center justify-between px-6 sm:px-10 py-4.5 border-b border-slate-200 shrink-0 bg-white select-none">
             <div className="flex items-center gap-3.5 min-w-0 pr-3">
               {icon && (
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-light border border-primary/20 text-primary shrink-0 shadow-xs">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light border border-primary/20 text-primary shrink-0 shadow-2xs">
                   {icon}
                 </div>
               )}
               <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2.5 flex-wrap">
                   {typeof title === "string" ? (
-                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 truncate">
+                    <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 truncate">
                       {title}
                     </h3>
                   ) : (
@@ -234,27 +260,43 @@ export function UniversalModal({
               </div>
             </div>
 
-            {showCloseButton && (
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isSubmitting}
-                aria-label="Close dialog"
-                className="p-2 -mr-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 rounded-xl transition-colors shrink-0 disabled:opacity-40 cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            )}
+            <div className="flex items-center gap-1 shrink-0">
+              {showMaximizeButton && (
+                <button
+                  type="button"
+                  onClick={() => setIsMaximized((prev) => !prev)}
+                  title={isMaximized ? "Restore size" : "Expand full screen"}
+                  className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                >
+                  {isMaximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                </button>
+              )}
+
+              {showCloseButton && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={isSubmitting}
+                  aria-label="Close dialog"
+                  title="Close (Esc)"
+                  className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40 cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </div>
           </div>
         )}
 
-        {/* Scrollable Body (min-h-0 ensures flex child respects max-h-[88vh]) */}
+        {/* Scrollable Body with generous spacing */}
         <div
-          className={`flex-1 min-h-0 overflow-y-auto px-6 sm:px-7 py-6 custom-scrollbar bg-white ${
+          className={`flex-1 min-h-0 overflow-y-auto ${
+            isMaximized ? "px-6 sm:px-12 py-8" : "px-6 sm:px-8 py-6"
+          } custom-scrollbar bg-slate-50/40 ${
             gridCols === 2
-              ? "grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5"
+              ? "grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6"
               : gridCols === 3
-              ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
+              ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
               : ""
           } ${bodyClassName}`}
         >
@@ -263,13 +305,19 @@ export function UniversalModal({
 
         {/* Pinned Action Footer */}
         {footer && (
-          <div className="px-6 sm:px-7 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-3 shrink-0 rounded-b-3xl">
+          <div
+            className={`${
+              isMaximized ? "px-6 sm:px-12 py-4.5" : "px-6 sm:px-8 py-4"
+            } bg-white border-t border-slate-200 flex items-center justify-end gap-3 shrink-0`}
+          >
             {footer}
           </div>
         )}
       </div>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 }
 
 // Compound API bindings

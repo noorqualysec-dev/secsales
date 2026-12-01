@@ -101,6 +101,19 @@ export function getAuthenticatedHomeRoute(_role?: User["role"]): string {
   return "/dashboard";
 }
 
+export function isValidUserRole(role: unknown): boolean {
+  if (typeof role !== "string") return false;
+  const lower = role.trim().toLowerCase().replace(/[-_]/g, "");
+  return lower === "admin" || lower === "manager" || lower === "salesrep";
+}
+
+export function normalizeUserRole(role: string): User["role"] {
+  const lower = role.trim().toLowerCase().replace(/[-_]/g, "");
+  if (lower === "admin") return "Admin";
+  if (lower === "manager") return "Manager";
+  return "Sales-Rep";
+}
+
 // ── User Parsing ──────────────────────────────────────────────
 export function readStoredUser(raw: string | null): User | null {
   if (!raw) {
@@ -119,12 +132,15 @@ export function readStoredUser(raw: string | null): User | null {
       !user._id.trim() ||
       typeof user.name !== "string" ||
       typeof user.email !== "string" ||
-      (user.role !== "admin" && user.role !== "manager" && user.role !== "sales_rep")
+      !isValidUserRole(user.role)
     ) {
       return null;
     }
 
-    return value as User;
+    return {
+      ...user,
+      role: normalizeUserRole(user.role as string),
+    } as User;
   } catch {
     return null;
   }

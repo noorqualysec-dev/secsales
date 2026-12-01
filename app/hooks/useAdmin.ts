@@ -83,14 +83,17 @@ export function useAdminUsers(options?: { enabled?: boolean }) {
   });
 }
 
-export function useProvisionUser() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (data: { name: string; email: string; password: string; role: User["role"] }) =>
-      api.post("/admin/users", data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY }),
+export function useActiveUsers() {
+  return useQuery<ApiResponse<User[]>>({
+    queryKey: ["users", "active"],
+    queryFn: async () => {
+      const res = await api.get<ApiResponse<User[]>>("/users");
+      return res.data;
+    },
+    staleTime: 60_000,
   });
 }
+
 
 export function useAdminLeads(status?: string) {
   return useQuery<ApiResponse<Lead[]>>({
@@ -196,18 +199,38 @@ export function useAssignLead() {
   });
 }
 
-export function useUpdateLeadStatus() {
+export function useProvisionUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ leadId, ...data }: { leadId: string; status?: string; outcome?: string; lostReason?: string; wonReason?: string; latestRemark?: string }) =>
-      api.put(`/admin/leads/${leadId}/status`, data),
-    onSuccess: (_data, variables) => {
-      const leadsRefresh = queryClient.invalidateQueries({ queryKey: ADMIN_LEADS_KEY });
-      queryClient.invalidateQueries({ queryKey: ["admin", "lead", variables.leadId] });
-      queryClient.invalidateQueries({ queryKey: ADMIN_STATS_KEY });
-      queryClient.invalidateQueries({ queryKey: ADMIN_PROPOSALS_KEY });
-      queryClient.invalidateQueries({ queryKey: ["proposals"] });
-      return leadsRefresh;
+    mutationFn: (data: { name: string; email: string; password: string; role: string }) =>
+      api.post<ApiResponse<User>>("/admin/users", data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY }),
+  });
+}
+
+export function useDeleteUserAdmin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => api.delete(`/admin/users/${userId}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY }),
+  });
+}
+
+export function useAuditLogs(options: { page?: number; limit?: number; search?: string; entityType?: string } = {}) {
+  const { page = 1, limit = 50, search, entityType } = options;
+  return useQuery<{ success: boolean; data: any[]; pagination: any }>({
+    queryKey: ["admin", "audit-logs", page, limit, search || "", entityType || ""],
+    queryFn: async () => {
+      const res = await api.get<{ success: boolean; data: any[]; pagination: any }>("/admin/audit-logs", {
+        params: {
+          page,
+          limit,
+          ...(search ? { search } : {}),
+          ...(entityType ? { entityType } : {}),
+        },
+      });
+      return res.data;
     },
+    staleTime: 10_000,
   });
 }

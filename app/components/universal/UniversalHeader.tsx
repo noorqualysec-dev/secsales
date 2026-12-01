@@ -18,18 +18,18 @@ export function UniversalHeader({
   onMenuClick,
   onLogout,
 }: UniversalHeaderProps) {
-  const role = user?.role;
+  const roleLower = user?.role?.toLowerCase();
   const roleLabel =
-    role === "admin"
+    roleLower === "admin"
       ? "Administrator"
-      : role === "manager"
+      : roleLower === "manager"
       ? "Manager"
       : "Sales Rep";
 
   const badgeVariant =
-    role === "admin"
+    roleLower === "admin"
       ? "purple"
-      : role === "manager"
+      : roleLower === "manager"
       ? "default"
       : "success";
 
